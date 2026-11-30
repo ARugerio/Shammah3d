@@ -1177,7 +1177,7 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     }
     updateActions();
     if($('tkResult').hidden)show('loading');else $('tkPrice').classList.add('stale');
-    timer=setTimeout(quote,350);
+    timer=setTimeout(quote,600);
   }
 
   function fail(msg){
@@ -1193,26 +1193,41 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     }
     var clave=getClave();
     if(!clave)return fail('Necesitas entrar con tu clave.');
-    var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},15000);
-    fetch(WEB_APP_URL,{
-      signal:ctl.signal,
-      method:'POST',
-      headers:{'Content-Type':'text/plain;charset=utf-8'},
-      body:JSON.stringify({accion:'cotizar',clave:clave,gramos:i.gramos/i.cantidad,horas:i.horas/i.cantidad,cantidad:i.cantidad,tipoNegocio:i.linea,filamento:itemsColor()[0].val,colores:st.modo==='multi'?itemsColor().map(function(x){return x.val}):undefined})
-    }).then(function(r){clearTimeout(to);return r.json()}).then(function(d){
+    var datos={gramos:i.gramos/i.cantidad,horas:i.horas/i.cantidad,cantidad:i.cantidad,tipoNegocio:i.linea,filamento:itemsColor()[0].val,colores:st.modo==='multi'?itemsColor().map(function(x){return x.val}):undefined};
+    var llave=JSON.stringify(datos);
+    var previo=qcache[llave];
+    if(previo){usarRespuesta(previo,i);return}
+    // El servicio de Google a veces tarda en despertar: un primer intento corto y un reintento automatico antes de avisar.
+    function pedir(intento){
+      var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},intento?18000:9000);
+      var cuerpo={accion:'cotizar',clave:clave};for(var k in datos)cuerpo[k]=datos[k];
+      return fetch(WEB_APP_URL,{signal:ctl.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(cuerpo)})
+        .then(function(r){clearTimeout(to);return r.json()})
+        .catch(function(e){clearTimeout(to);if(!intento&&my===seq)return pedir(1);throw e});
+    }
+    pedir(0).then(function(d){
       if(my!==seq)return;
       if(d&&d.error==='clave'){dropClave();setAuth(false);return}
       if(d&&d.error==='bloqueado')return fail('Demasiados intentos fallidos. Espera unos 15 minutos.');
       if(!d||!d.exito||!isFinite(d.precioUnitario)||!isFinite(d.totalMonto))throw new Error('respuesta');
-      st.calc={unit:d.precioUnitario,total:d.totalMonto,cantidad:i.cantidad,mayoreo:false,sugerido:d.mayoreoSugerido||null};
-      aplicarPrecio();
+      var n=0;for(var q in qcache)n++;if(n>=60)qcache={};
+      qcache[llave]=d;
+      usarRespuesta(d,i);
     }).catch(function(){
-      clearTimeout(to);
       if(my!==seq)return;
       $('tkPrice').classList.remove('stale');
-      fail('Revisa tu conexión e inténtalo de nuevo.');
+      fail('El servicio tardó en responder. Toca "Volver a calcular".');
     });
   }
+  var qcache={};
+  function usarRespuesta(d,i){
+    st.calc={unit:d.precioUnitario,total:d.totalMonto,cantidad:i.cantidad,mayoreo:false,sugerido:d.mayoreoSugerido||null};
+    aplicarPrecio();
+  }
+  // Despierta el servicio al volver a la pestaña, para que la primera cotizacion no pague el arranque en frio.
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='visible'&&AUTH&&typeof WEB_APP_URL!=='undefined'&&WEB_APP_URL)fetch(WEB_APP_URL,{mode:'no-cors'}).catch(function(){});
+  });
 
   function limpiarFormulario(){
     ['pieza','detalles','gramos','tiempo','precioManual'].forEach(function(id){$(id).value=''});
