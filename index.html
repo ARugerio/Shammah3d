@@ -503,6 +503,13 @@ h1{font-size:clamp(34px,4.6vw,50px)}
   .ticket{border-radius:18px}
 }
 </style>
+<style id="cobranza2">
+.cob-buscar{display:block;width:100%;max-width:560px;height:50px;padding:0 14px;margin:6px 0 10px;background:var(--field);border:1.5px solid var(--line);border-radius:var(--radius);font:500 16px 'Schibsted Grotesk',sans-serif;color:var(--ink)}
+.cob-buscar:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.cob-edit{display:grid;gap:10px;margin:8px 0 4px;padding:12px;border-radius:12px;background:var(--field);border:1.5px solid var(--line)}
+.cob-edit input{width:100%;height:46px;padding:0 12px;border:1.5px solid var(--line);border-radius:var(--radius);font:500 15px 'Schibsted Grotesk',sans-serif}
+.cob-edit .lbl{font-weight:600;font-size:14px}
+</style>
 <style id="colores">
 @media(max-width:1099px){
   details.colores>summary{list-style:none;cursor:pointer;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:#fff;font-weight:600;font-size:16px}
@@ -805,6 +812,7 @@ h1{font-size:clamp(34px,4.6vw,50px)}
       <div class="cob-acts"><button type="button" class="btn-main" id="cbGuardar">Guardar</button><button type="button" class="link" id="cbCancelar">Cancelar</button></div>
     </form>
     <p class="tb-msg" id="cobMsg" role="status"></p>
+    <input type="search" id="cobBuscar" class="cob-buscar" placeholder="Buscar persona…" aria-label="Buscar persona" autocomplete="off">
     <div class="seg cob-filtro" role="radiogroup" aria-label="Filtrar por negocio">
       <input type="radio" name="cobNeg" id="cfTodo" value="Todo" checked><label for="cfTodo">Todo</label>
       <input type="radio" name="cobNeg" id="cf3d" value="3D"><label for="cf3d">3D</label>
@@ -1909,6 +1917,10 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     else if(d&&d.error==='sin_deuda')toast('Esa persona no tiene nada que pagar.');
     else if(d&&d.error==='excede')toast('Esa persona solo debe '+money(d.saldo)+'.');
     else if(d&&d.error==='cobrado')toast('Ya tiene cobros. Anula primero el pago.');
+    else if(d&&d.error==='menor_abonado')toast('Ese precio queda por debajo de lo ya cobrado ('+money(d.abonado)+').');
+    else if(d&&d.error==='asignado')toast('Ya asignaste '+money(d.asignado)+' en Cobranza a ese pedido; quítalo primero.');
+    else if(d&&d.error==='cerrado')toast('Ese pedido ya está entregado y pagado; no se edita.');
+    else if(d&&d.error==='multilinea')toast('Ese pedido tiene varias partidas; edítalo desde Pedidos.');
     else if(d&&d.error==='Acción no reconocida')toast('El servidor todavía no tiene la cobranza. Pega el Codigo.gs nuevo y haz Deploy.');
     else toast('No se pudo hacer el cambio.');
   }
@@ -1953,6 +1965,39 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     }));
     host.hidden=false;m.focus();m.select();
   }
+  function formEditar(it,host){
+    host.textContent='';host.className='cob-edit';
+    var pz=Math.max(1,it.piezas||1),conPrecio=it.negocio!=='Crochet';
+    var d=document.createElement('input');d.type='text';d.maxLength=200;d.value=it.descEditable||'';
+    var m=document.createElement('input');m.type='number';m.step='0.01';m.min='0';m.inputMode='decimal';m.value=Math.round(it.total/pz*100)/100;
+    var res=celda('span','lbl','');
+    var act=function(){var v=parseFloat(m.value);res.textContent=v>0?'Total nuevo: '+money(Math.round(v*pz*100)/100)+' (antes '+money(it.total)+')':''};
+    m.addEventListener('input',act);act();
+    host.appendChild(celda('span','lbl','Qué se vendió:'));host.appendChild(d);
+    if(conPrecio){host.appendChild(celda('span','lbl','Precio por pieza ('+pz+(pz===1?' pieza':' piezas')+'):'));host.appendChild(m);host.appendChild(res)}
+    var gb=boton('Guardar cambios','main',function(){
+      var nd=d.value.trim(),np=conPrecio?parseFloat(m.value):NaN;
+      if(!nd){toast('Escribe qué se vendió.');return}
+      if(conPrecio&&!(np>0)){toast('Escribe el precio por pieza.');return}
+      var cambiaD=nd!==(it.descEditable||''),cambiaP=conPrecio&&Math.abs(np-it.total/pz)>0.004;
+      if(!cambiaD&&!cambiaP){host.hidden=true;return}
+      var nuevo=cambiaP?Math.round(np*pz*100)/100:it.total;
+      if(!confirm('¿Guardar los cambios del pedido '+it.folio+'?'+(cambiaP?'\nEl total pasa de '+money(it.total)+' a '+money(nuevo)+'.':'')))return;
+      var clave=getClave();if(!clave)return;
+      gb.disabled=true;
+      var p=cambiaD?api({accion:'editarDescripcion',clave:clave,folio:it.folio,descripcion:nd}):Promise.resolve({exito:true});
+      p.then(function(r){
+        if(!r||!r.exito||!cambiaP)return r;
+        return api({accion:'cambiarPrecio',clave:clave,folio:it.folio,precio:np});
+      }).then(function(r){
+        gb.disabled=false;if(!AUTH)return;
+        if(r&&r.exito){keepClave(clave);toast('Pedido '+it.folio+' actualizado');cargarCobranza()}
+        else{cobError(r);if(cambiaD)cargarCobranza()}
+      }).catch(function(){gb.disabled=false;toast('Sin conexión. Revisa el pedido antes de repetir.')});
+    });
+    host.appendChild(gb);
+    host.hidden=false;d.focus();
+  }
   function historial(o,host){
     host.textContent='';host.className='cob-hist';
     host.appendChild(celda('h3','','Lo que debe'));
@@ -1970,6 +2015,11 @@ h1{font-size:clamp(34px,4.6vw,50px)}
       }
       li.appendChild(t);
       li.appendChild(celda('span','chip2 warn','Falta '+money(it.saldo)));
+      if(it.tipo==='pedido'&&it.descEditable!==null&&it.descEditable!==undefined){
+        var eh=document.createElement('div');eh.hidden=true;
+        li.appendChild(boton('Editar','',function(){if(eh.hidden)formEditar(it,eh);else eh.hidden=true}));
+        li.appendChild(eh);
+      }
       if(it.tipo==='suelta'&&it.cobrado<=0.005)li.appendChild(boton('Quitar','danger',function(){
         if(confirm('¿Quitar "'+it.detalle+'" ('+money(it.total)+') de la cuenta de '+o.persona+'?'))accionCobranza({accion:'anularCargo',folio:it.folio},'Quitado');
       }));
@@ -2003,8 +2053,11 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     });
     var con=lista.filter(function(o){return o.debe>0.005});
     $('cobTotal').textContent=money(Math.round(total*100)/100);$('cobN').textContent=con.length;
+    var q=normBusca($('cobBuscar').value);
+    if(q)lista=lista.filter(function(o){return normBusca(o.persona).indexOf(q)>=0});
     var ul=$('cobLista');ul.textContent='';
     var msg=d.personas.length?'':'Todavía no hay nada que cobrar. Los pedidos sin pagar aparecen aquí solos.';
+    if(q&&!lista.length)msg='Nadie coincide con "'+$('cobBuscar').value.trim()+'".';
     if(d.viejas)msg=(msg?msg+' ':'')+d.viejas+(d.viejas===1?' deuda vieja necesita revisión.':' deudas viejas necesitan revisión.');
     $('cobMsg').textContent=msg;
     lista.forEach(function(o){
@@ -2021,8 +2074,10 @@ h1{font-size:clamp(34px,4.6vw,50px)}
       if(o.debe>0.005)act.appendChild(boton('Me pagó','main',function(){if(fh.hidden)formPago(o,fh);else fh.hidden=true}));
       act.appendChild(boton('Ver historial','',function(){if(hh.dataset.abierto==='1'){hh.textContent='';hh.dataset.abierto='0'}else{hh.dataset.abierto='1';historial(o,hh)}}));
       li.appendChild(act);li.appendChild(fh);li.appendChild(hh);ul.appendChild(li);
+      if(q&&lista.length===1){hh.dataset.abierto='1';historial(o,hh)}
     });
   }
+  function normBusca(t){return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()}
   function cargarCobranza(){
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
     var clave=getClave();if(!clave)return;
@@ -2279,6 +2334,7 @@ h1{font-size:clamp(34px,4.6vw,50px)}
   document.querySelectorAll('input[name=cobNeg]').forEach(function(r){r.addEventListener('change',function(){COB_NEG=r.value;pintarCobranza()})});
   $('cbGuardar').addEventListener('click',guardarCargo);
   $('cobRef').addEventListener('click',cargarCobranza);
+  $('cobBuscar').addEventListener('input',pintarCobranza);
   $('tbRef').addEventListener('click',function(){cargarTablero(true)});
   $('pnRef').addEventListener('click',function(){cargarPanel(true)});
   $('pnTabla').addEventListener('click',function(){
