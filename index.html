@@ -1367,10 +1367,30 @@ h1{font-size:clamp(34px,4.6vw,50px)}
   function keepClave(c){if(!AUTH)return;try{localStorage.setItem('shammah_clave',c)}catch(e){}}
   function dropClave(){try{localStorage.removeItem('shammah_clave')}catch(e){}}
 
+  // Acciones que crean algo llevan un token: si se repite tras un error de conexion, el servidor no las duplica.
+  // El token se conserva mientras la peticion sea identica y falle; al guardarse bien, la siguiente venta estrena uno nuevo.
+  var TOKEN_ACC={pedido:1,ventaDirecta:1,cobrar:1,cargo:1,salida:1},tokPend={};
+  function tokenPara(body){
+    var c=Object.assign({},body);delete c.clave;delete c.token;
+    var firma=JSON.stringify(c),t=tokPend[body.accion];
+    if(!t||t.firma!==firma){
+      var a=new Uint8Array(12);(window.crypto||window.msCrypto).getRandomValues(a);
+      t={firma:firma,id:Array.prototype.map.call(a,function(x){return('0'+x.toString(16)).slice(-2)}).join('')};
+      tokPend[body.accion]=t;
+    }
+    return t.id;
+  }
   function api(body,ms){
+    var acc=body.accion,usa=!!TOKEN_ACC[acc];
+    if(usa)try{body.token=tokenPara(body)}catch(e){}
     var ctl=new AbortController(),to=setTimeout(function(){ctl.abort()},ms||20000);
     return fetch(WEB_APP_URL,{signal:ctl.signal,method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body)})
-      .then(function(r){clearTimeout(to);return r.json()},function(e){clearTimeout(to);throw e});
+      .then(function(r){clearTimeout(to);return r.json()},function(e){clearTimeout(to);throw e})
+      .then(function(d){
+        if(usa&&d&&d.exito)delete tokPend[acc];
+        if(d&&d.error==='en_proceso')toast('Se está guardando. Espera unos segundos y revisa antes de repetir.');
+        return d;
+      });
   }
   function lineasApi(L){
     return L.map(function(l){return{pieza:l.pieza,detalles:l.detalles,filamento:l.filamento,cantidad:l.cantidad,gramos:l.gramos,horas:l.horas,
@@ -1679,7 +1699,7 @@ h1{font-size:clamp(34px,4.6vw,50px)}
   var refresco=null;
   var TB_VER_ENT=false,TB_DATA=null;
 
-  function fechaCorta(iso){var d=new Date(iso);return isNaN(d)?'':d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}
+  function fechaCorta(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso)),d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(iso);return isNaN(d)?'':d.toLocaleDateString('es-MX',{day:'numeric',month:'short'})}
   function boton(txt,cls,fn){var b=celda('button','sm '+(cls||''),txt);b.type='button';b.addEventListener('click',fn);return b}
 
   function accionTablero(body,msg){
@@ -1998,6 +2018,34 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     host.appendChild(gb);
     host.hidden=false;d.focus();
   }
+  // Mensaje listo para pegar en WhatsApp: solo lo que debe. Los datos de pago vienen del servidor (privados), no de esta pagina.
+  function copiarTexto(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+    return new Promise(function(ok,no){
+      var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;opacity:0';
+      document.body.appendChild(a);a.select();
+      var r=false;try{r=document.execCommand('copy')}catch(e){}
+      document.body.removeChild(a);r?ok():no();
+    });
+  }
+  function textoCuenta(o,datosPago){
+    var nombre=String(o.persona).trim().split(/\s+/)[0];
+    var L=['Hola '+nombre+', te comparto tu cuenta con SHAMMAH CREA 3D:',''];
+    o.items.forEach(function(it){
+      if(!(it.saldo>0.005))return;
+      var f=fechaCorta(it.fecha);
+      L.push('• '+(f?f+' · ':'')+it.detalle+' · '+money(it.saldo));
+    });
+    L.push('','Total por pagar: '+money(o.debe));
+    if(datosPago)L.push('','Datos para transferencia:',datosPago);
+    return L.join('\n');
+  }
+  function copiarCuenta(o){
+    var dp=COB_DATA&&COB_DATA.datosPago?COB_DATA.datosPago:'';
+    copiarTexto(textoCuenta(o,dp)).then(function(){
+      toast(dp?'Copiado. Pégalo en WhatsApp.':'Copiado, pero sin datos bancarios: faltan en Apps Script (DATOS_PAGO).');
+    }).catch(function(){toast('No se pudo copiar. Inténtalo otra vez.')});
+  }
   function historial(o,host){
     host.textContent='';host.className='cob-hist';
     host.appendChild(celda('h3','','Lo que debe'));
@@ -2072,6 +2120,7 @@ h1{font-size:clamp(34px,4.6vw,50px)}
       var fh=document.createElement('div');fh.hidden=true;
       var hh=document.createElement('div');
       if(o.debe>0.005)act.appendChild(boton('Me pagó','main',function(){if(fh.hidden)formPago(o,fh);else fh.hidden=true}));
+      if(o.debe>0.005)act.appendChild(boton('Copiar cuenta','',function(){copiarCuenta(o)}));
       act.appendChild(boton('Ver historial','',function(){if(hh.dataset.abierto==='1'){hh.textContent='';hh.dataset.abierto='0'}else{hh.dataset.abierto='1';historial(o,hh)}}));
       li.appendChild(act);li.appendChild(fh);li.appendChild(hh);ul.appendChild(li);
       if(q&&lista.length===1){hh.dataset.abierto='1';historial(o,hh)}
