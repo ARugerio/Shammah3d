@@ -1940,6 +1940,8 @@ h1{font-size:clamp(34px,4.6vw,50px)}
     else if(d&&d.error==='menor_abonado')toast('Ese precio queda por debajo de lo ya cobrado ('+money(d.abonado)+').');
     else if(d&&d.error==='asignado')toast('Ya asignaste '+money(d.asignado)+' en Cobranza a ese pedido; quítalo primero.');
     else if(d&&d.error==='cerrado')toast('Ese pedido ya está entregado y pagado; no se edita.');
+    else if(d&&d.error==='nombre_invalido')toast('Escribe un nombre válido: no puede quedar vacío ni ser "Cliente mostrador".');
+    else if(d&&d.error==='no_existe')toast('Ese nombre ya no existe. Toca Actualizar.');
     else if(d&&d.error==='multilinea')toast('Ese pedido tiene varias partidas; edítalo desde Pedidos.');
     else if(d&&d.error==='Acción no reconocida')toast('El servidor todavía no tiene la cobranza. Pega el Codigo.gs nuevo y haz Deploy.');
     else toast('No se pudo hacer el cambio.');
@@ -2046,6 +2048,32 @@ h1{font-size:clamp(34px,4.6vw,50px)}
       toast(dp?'Copiado. Pégalo en WhatsApp.':'Copiado, pero sin datos bancarios: faltan en Apps Script (DATOS_PAGO).');
     }).catch(function(){toast('No se pudo copiar. Inténtalo otra vez.')});
   }
+  function formRenombrar(o,host){
+    host.textContent='';host.className='cob-edit';
+    var n=document.createElement('input');n.type='text';n.maxLength=80;n.value=o.persona;n.setAttribute('list','listaClientes');n.autocomplete='off';
+    host.appendChild(celda('span','lbl','Nombre correcto:'));host.appendChild(n);
+    host.appendChild(celda('span','lbl','Se cambia en todos sus pedidos, pagos y cotizaciones. Si ese nombre ya existe, las dos personas se unen en una.'));
+    var gb=boton('Guardar nombre','main',function(){
+      var nuevo=n.value.trim();
+      if(!nuevo){toast('Escribe el nombre.');return}
+      if(nuevo===o.persona){host.hidden=true;return}
+      var kn=normBusca(nuevo),ko=normBusca(o.persona),existe=false;
+      if(kn!==ko){
+        ((COB_DATA&&COB_DATA.personas)||[]).forEach(function(p){if(normBusca(p.persona)===kn)existe=true});
+        [].forEach.call($('listaClientes').options,function(op){if(normBusca(op.value)===kn)existe=true});
+      }
+      if(!confirm(existe?'"'+nuevo+'" ya existe. ¿Unir a "'+o.persona+'" con esa persona? Sus deudas y pagos quedarán juntos.':'¿Cambiar "'+o.persona+'" por "'+nuevo+'" en todo el sistema?'))return;
+      var clave=getClave();if(!clave)return;
+      gb.disabled=true;
+      api({accion:'renombrarPersona',clave:clave,de:o.persona,a:nuevo}).then(function(d){
+        gb.disabled=false;if(!AUTH)return;
+        if(d&&d.exito){keepClave(clave);toast(d.unidas?'Listo: se unieron en "'+d.nombre+'"':'Listo: ahora es "'+d.nombre+'"');$('cobBuscar').value=d.nombre;cargarCobranza();cargarClientes()}
+        else cobError(d);
+      }).catch(function(){gb.disabled=false;toast('Sin conexión. Toca Actualizar y revisa antes de repetir.')});
+    });
+    host.appendChild(gb);
+    host.hidden=false;n.focus();n.select();
+  }
   function historial(o,host){
     host.textContent='';host.className='cob-hist';
     host.appendChild(celda('h3','','Lo que debe'));
@@ -2118,11 +2146,13 @@ h1{font-size:clamp(34px,4.6vw,50px)}
       li.appendChild(celda('div','it-meta',o.debe>0.005?'Debe '+resumen+(o.negocio?' ('+o.negocio+')':'')+'. Lo que pague se reparte del más antiguo al más nuevo.':'No debe nada.'));
       var act=celda('div','it-act');
       var fh=document.createElement('div');fh.hidden=true;
+      var rh=document.createElement('div');rh.hidden=true;
       var hh=document.createElement('div');
       if(o.debe>0.005)act.appendChild(boton('Me pagó','main',function(){if(fh.hidden)formPago(o,fh);else fh.hidden=true}));
       if(o.debe>0.005)act.appendChild(boton('Copiar cuenta','',function(){copiarCuenta(o)}));
       act.appendChild(boton('Ver historial','',function(){if(hh.dataset.abierto==='1'){hh.textContent='';hh.dataset.abierto='0'}else{hh.dataset.abierto='1';historial(o,hh)}}));
-      li.appendChild(act);li.appendChild(fh);li.appendChild(hh);ul.appendChild(li);
+      act.appendChild(boton('Renombrar','',function(){if(rh.hidden)formRenombrar(o,rh);else rh.hidden=true}));
+      li.appendChild(act);li.appendChild(fh);li.appendChild(rh);li.appendChild(hh);ul.appendChild(li);
       if(q&&lista.length===1){hh.dataset.abierto='1';historial(o,hh)}
     });
   }
