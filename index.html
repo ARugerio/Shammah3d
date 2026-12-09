@@ -986,31 +986,6 @@
       .then(function(){btn.textContent='Cotizar y hacer pedido';updateActions()});
   }
 
-  // ---------- Venta directa ----------
-  function guardarDirecta(){
-    var desc=$('dDesc').value.trim(),monto=parseFloat($('dMonto').value),
-        piezas=Math.max(1,parseInt($('dPiezas').value,10)||1),gramos=parseFloat($('dGramos').value)||0;
-    if(!desc){toast('Escribe qué se vendió');$('dDesc').focus();return}
-    if(!(monto>0)){toast('Escribe el monto cobrado');$('dMonto').focus();return}
-    var cliDir=$('dCliente').value.trim();
-    if(!$('dPagado').checked&&(!cliDir||/^cliente mostrador$/i.test(cliDir))){toast('Escribe el nombre de quien compró');$('dCliente').focus();return}
-    if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
-    var clave=getClave();if(!clave)return;
-    var btn=$('dGuardar');btn.disabled=true;btn.textContent='Guardando…';
-    api({accion:'ventaDirecta',clave:clave,cliente:$('dCliente').value.trim()||'Cliente mostrador',descripcion:desc,piezas:piezas,monto:monto,gramos:gramos,
-      negocio:document.querySelector('input[name=dNegocio]:checked').value,metodo:document.querySelector('input[name=dMetodo]:checked').value,pagado:$('dPagado').checked,entregado:$('dEntregado').checked}).then(function(d){
-      if(d&&d.exito){
-        keepClave(clave);
-        ['dCliente','dDesc','dMonto','dGramos'].forEach(function(id){$(id).value=''});
-        $('dPiezas').value=1;
-        toast('Venta '+d.folio+' registrada');cargarClientes();
-      }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
-      else if(d&&d.error==='sin_hoja'){toast('Falta una pestaña en la hoja. Corre prepararHojas.')}
-      else{toast('No se pudo registrar la venta')}
-    }).catch(function(){toast('No se pudo registrar. Revisa tu conexión.')})
-      .then(function(){btn.disabled=false;btn.textContent='Registrar venta'});
-  }
-
   // ---------- Clientes ----------
   function cargarClientes(){
     if(!AUTH||typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
@@ -1131,58 +1106,6 @@
       else if(d&&d.error==='Acción no reconocida'){$('cotMsg').textContent='El servidor todavía no tiene esta función. Pega el Codigo.gs nuevo y haz Deploy.'}
       else $('cotMsg').textContent='No se pudieron cargar las cotizaciones.';
     }).catch(function(){$('cotMsg').textContent='No se pudo cargar. Revisa tu conexión.'});
-  }
-
-  // ---------- Salidas ----------
-  var AYUDA_AP={'Material y refacciones':'Filamento, boquillas, placas y repuestos.','Impuestos y redes':'Pagos de impuestos, comisiones y publicidad.',
-                'Crecimiento':'Equipo, herramientas y la segunda impresora.','Libre':'Retiros personales.'};
-  function guardarSalida(){
-    var concepto=$('sConcepto').value.trim(),monto=parseFloat($('sMonto').value);
-    if(!concepto){toast('Escribe qué se pagó');$('sConcepto').focus();return}
-    if(!(monto>0)){toast('Escribe el monto');$('sMonto').focus();return}
-    if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
-    var clave=getClave();if(!clave)return;
-    var btn=$('sGuardar');btn.disabled=true;btn.textContent='Guardando…';
-    api({accion:'salida',clave:clave,concepto:concepto,monto:monto,
-      apartado:document.querySelector('input[name=sAp]:checked').value,metodo:document.querySelector('input[name=sMet]:checked').value}).then(function(d){
-      if(!AUTH)return;
-      if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';toast('Salida '+d.folio+' registrada');cargarSalidas()}
-      else if(d&&d.error==='clave'){dropClave();setAuth(false)}
-      else if(d&&d.error==='bloqueado'){toast('Demasiados intentos. Espera unos 15 minutos.')}
-      else if(d&&d.error==='sin_hoja'){toast('Falta la pestaña de salidas. Corre prepararHojas.')}
-      else if(d&&d.error==='Acción no reconocida'){toast('El servidor todavía no tiene las salidas. Pega el Codigo.gs nuevo.')}
-      else{toast('No se pudo registrar la salida')}
-    }).catch(function(){toast('No se pudo registrar. Revisa tu conexión.')})
-      .then(function(){btn.disabled=false;btn.textContent='Registrar salida'});
-  }
-
-  function cargarSalidas(){
-    if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
-    var clave=getClave();if(!clave)return;
-    api({accion:'salidas',clave:clave}).then(function(d){
-      if(!AUTH)return;
-      if(d&&d.exito){
-        keepClave(clave);
-        $('sMes').textContent=d.mes>0?'Este mes han salido '+money(d.mes)+'.':'Este mes no ha salido dinero.';
-        var ul=$('sLista');ul.textContent='';
-        if(!d.salidas.length){var e=celda('li','empty','Todavía no hay salidas registradas.');e.style.borderBottom='0';ul.appendChild(e);return}
-        d.salidas.forEach(function(x){
-          var li=document.createElement('li');
-          li.appendChild(celda('span','c',x.concepto));
-          li.appendChild(celda('span','m',money(x.monto)));
-          li.appendChild(celda('span','meta',[x.apartado,x.metodo,fechaCorta(x.fecha)].filter(Boolean).join(' · ')+' · '+x.folio));
-          li.appendChild(boton('Anular','danger',function(){
-            if(!confirm('¿Anular la salida '+x.folio+' ('+x.concepto+' por '+money(x.monto)+')?\nSe regresa el dinero a su apartado.'))return;
-            api({accion:'anularSalida',clave:clave,folio:x.folio}).then(function(r){
-              if(r&&r.exito){toast('Salida anulada');cargarSalidas()}else toast('No se pudo anular');
-            }).catch(function(){toast('Sin conexión.')});
-          }));
-          ul.appendChild(li);
-        });
-      }else if(d&&d.error==='clave'){dropClave();setAuth(false)}
-      else if(d&&d.error==='Acción no reconocida'){$('sMes').textContent='El servidor todavía no tiene las salidas. Pega el Codigo.gs nuevo y haz Deploy.'}
-      else{$('sMes').textContent='No se pudieron cargar las salidas.'}
-    }).catch(function(){$('sMes').textContent='No se pudo cargar. Revisa tu conexión.'});
   }
 
   // ---------- Tablero ----------
@@ -1618,7 +1541,7 @@
     clearInterval(refresco);
     if(v==='tab'){cargarTablero(true);refresco=setInterval(function(){cargarTablero(false)},60000)}
     if(v==='pan')cargarPanel(false);
-    if(v==='sal')cargarSalidas();
+    if(v==='sal'&&window.SHAMMAH.sal)window.SHAMMAH.sal.cargar();
     if(v==='cob'&&window.SHAMMAH.cob)window.SHAMMAH.cob.cargar();
     if(v==='cots')cargarCotizaciones();
     if(v==='cot')fitPrice();
@@ -1657,9 +1580,6 @@
   (function(){var g='';try{g=localStorage.getItem('shammah_clave')||''}catch(e){}
     if(g){setAuth(true);verificar(g,true)}})();
   document.querySelectorAll('.nav button').forEach(function(b){b.addEventListener('click',function(){ver(b.dataset.v)})});
-  $('dGuardar').addEventListener('click',guardarDirecta);
-  $('sGuardar').addEventListener('click',guardarSalida);
-  document.querySelectorAll('input[name=sAp]').forEach(function(r){r.addEventListener('change',function(){$('sApHint').textContent=AYUDA_AP[this.value]||''})});
   $('cbCancelar').addEventListener('click',function(){$('cobForm').hidden=true});
   $('tbRef').addEventListener('click',function(){cargarTablero(true)});
   $('pnRef').addEventListener('click',function(){cargarPanel(true)});
@@ -1672,5 +1592,7 @@
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <script src="cobranza.js"></script>
+<script src="salidas.js"></script>
+<script src="ventadirecta.js"></script>
 </body>
 </html>
