@@ -250,6 +250,7 @@
 
   $('cobNuevo').addEventListener('click',function(){var f=$('cobForm');if(f.hidden)abrirFormCobranza();else f.hidden=true});
   document.querySelectorAll('input[name=cobNeg]').forEach(function(r){r.addEventListener('change',function(){COB_NEG=r.value;pintarCobranza()})});
+  $('cbCancelar').addEventListener('click',function(){$('cobForm').hidden=true});
   $('cbGuardar').addEventListener('click',guardarCargo);
   $('cobRef').addEventListener('click',cargarCobranza);
   $('cobBuscar').addEventListener('input',pintarCobranza);
