@@ -1,0 +1,35 @@
+/* Pestana Venta directa: registrar algo vendido sin cotizar (movida de index.html sin cambios de logica).
+   Usa las ayudas compartidas de la pagina por medio de window.SHAMMAH. */
+(function(){
+  var S=window.SHAMMAH;
+  if(!S)return;
+  var $=function(id){return document.getElementById(id)};
+  var api=S.api,cargarClientes=S.cargarClientes,dropClave=S.dropClave,getClave=S.getClave,keepClave=S.keepClave,toast=S.toast;
+
+  // ---------- Venta directa ----------
+  function guardarDirecta(){
+    var desc=$('dDesc').value.trim(),monto=parseFloat($('dMonto').value),
+        piezas=Math.max(1,parseInt($('dPiezas').value,10)||1),gramos=parseFloat($('dGramos').value)||0;
+    if(!desc){toast('Escribe qué se vendió');$('dDesc').focus();return}
+    if(!(monto>0)){toast('Escribe el monto cobrado');$('dMonto').focus();return}
+    var cliDir=$('dCliente').value.trim();
+    if(!$('dPagado').checked&&(!cliDir||/^cliente mostrador$/i.test(cliDir))){toast('Escribe el nombre de quien compró');$('dCliente').focus();return}
+    if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
+    var clave=getClave();if(!clave)return;
+    var btn=$('dGuardar');btn.disabled=true;btn.textContent='Guardando…';
+    api({accion:'ventaDirecta',clave:clave,cliente:$('dCliente').value.trim()||'Cliente mostrador',descripcion:desc,piezas:piezas,monto:monto,gramos:gramos,
+      negocio:document.querySelector('input[name=dNegocio]:checked').value,metodo:document.querySelector('input[name=dMetodo]:checked').value,pagado:$('dPagado').checked,entregado:$('dEntregado').checked}).then(function(d){
+      if(d&&d.exito){
+        keepClave(clave);
+        ['dCliente','dDesc','dMonto','dGramos'].forEach(function(id){$(id).value=''});
+        $('dPiezas').value=1;
+        toast('Venta '+d.folio+' registrada');cargarClientes();
+      }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
+      else if(d&&d.error==='sin_hoja'){toast('Falta una pestaña en la hoja. Corre prepararHojas.')}
+      else{toast('No se pudo registrar la venta')}
+    }).catch(function(){toast('No se pudo registrar. Revisa tu conexión.')})
+      .then(function(){btn.disabled=false;btn.textContent='Registrar venta'});
+  }
+
+  $('dGuardar').addEventListener('click',guardarDirecta);
+})();
