@@ -583,14 +583,14 @@
 
   var KEY='shammah_cotizacion';
   function validLine(l){return l&&typeof l.pieza==='string'&&isFinite(l.unit)&&isFinite(l.total)&&l.cantidad>0}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify({cliente:$('cliente').value,lineas:st.lineas,folioCot:st.folioCot||'',cotSig:st.cotSig||'',entrega:$('fechaEntrega').value}))}catch(e){}}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify({cliente:$('cliente').value,lineas:st.lineas,folioCot:st.folioCot||'',cotSig:st.cotSig||'',cotCliente:st.cotCliente||'',entrega:$('fechaEntrega').value}))}catch(e){}}
   function load(){
     try{
       var d=JSON.parse(localStorage.getItem(KEY)||'null');
       if(d){$('cliente').value=typeof d.cliente==='string'?d.cliente:'';
         if(typeof d.entrega==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.entrega))$('fechaEntrega').value=d.entrega;
         if(Array.isArray(d.lineas))st.lineas=d.lineas.filter(validLine);
-        if(typeof d.folioCot==='string'&&/^SHM-\d{4}-\d{3,}$/.test(d.folioCot)){st.folioCot=d.folioCot;st.cotSig=typeof d.cotSig==='string'?d.cotSig:''}}
+        if(typeof d.folioCot==='string'&&/^SHM-\d{4}-\d{3,}$/.test(d.folioCot)){st.folioCot=d.folioCot;st.cotSig=typeof d.cotSig==='string'?d.cotSig:'';st.cotCliente=typeof d.cotCliente==='string'?d.cotCliente.slice(0,80):''}}
     }catch(e){}
   }
   function sum(){return st.lineas.reduce(function(a,l){return a+l.total},0)}
@@ -794,7 +794,7 @@
 
   function nuevaCotizacion(){
     if((st.lineas.length||st.quote)&&!confirm('¿Empezar otra cotización? Lo que no hayas exportado o guardado se pierde de esta pantalla.'))return;
-    st.lineas=[];st.folioCot='';st.cotSig='';st.editIdx=null;
+    st.lineas=[];st.folioCot='';st.cotSig='';st.cotCliente='';st.editIdx=null;
     $('cliente').value='';$('fechaEntrega').value='';limpiarFormulario();
     save();renderLineas();refreshHead();schedule();
   }
@@ -895,9 +895,21 @@
     return'SHM-'+String(n.getFullYear()).slice(2)+String(n.getMonth()+1).padStart(2,'0')+'-X'+String(Math.floor(Math.random()*900)+100);
   }
 
+  // Si hay una cotización abierta de otra persona y ahora se escribió otro nombre, no se le encima: se pregunta.
+  // Devuelve true si el usuario canceló.
+  function cancelaPorOtraPersona(cliente){
+    var dueno=st.cotCliente;
+    if(!st.folioCot||!dueno||dueno.toLowerCase()===String(cliente).toLowerCase())return false;
+    if(!confirm('La cotización '+st.folioCot+' es de '+dueno+', y ahora escribiste a '+cliente+'.\n\nAceptar: se guarda como cotización NUEVA para '+cliente+' y la de '+dueno+' queda intacta.\nCancelar: no se hace nada (puedes corregir el nombre).'))return true;
+    st.folioCot='';st.cotSig='';st.cotCliente='';save();updateFolioUI();
+    return false;
+  }
+
   function hacerCotizacion(){
     var L=lineasDoc();if(!L.length)return;
-    var cliente=$('cliente').value.trim()||'Cliente mostrador',sig=firma(L,cliente);
+    var cliente=$('cliente').value.trim()||'Cliente mostrador';
+    if(cancelaPorOtraPersona(cliente))return;
+    var sig=firma(L,cliente);
     if(st.folioCot&&st.cotSig===sig){imprimirCotizacion(L,st.folioCot,cliente);return}
     var conectado=typeof WEB_APP_URL!=='undefined'&&WEB_APP_URL,clave=(AUTH&&conectado)?getClave():'';
     if(!clave){imprimirCotizacion(L,st.folioCot||folioProvisional(),cliente,AUTH?'PDF sin registrar: falta la clave':undefined);return}
@@ -905,7 +917,7 @@
     var accion=existente?{accion:'actualizarCotizacion',clave:clave,folio:existente,cliente:cliente,lineas:lineasApi(L),entrega:$('fechaEntrega').value}
                          :{accion:'cotizacion',clave:clave,cliente:cliente,lineas:lineasApi(L),entrega:$('fechaEntrega').value};
     api(accion).then(function(d){
-      if(d&&d.exito){keepClave(clave);st.folioCot=d.folio;st.cotSig=sig;save();updateFolioUI();cargarClientes();
+      if(d&&d.exito){keepClave(clave);st.folioCot=d.folio;st.cotSig=sig;st.cotCliente=cliente;save();updateFolioUI();cargarClientes();
         imprimirCotizacion(L,d.folio,cliente,existente?'Cambios guardados en '+d.folio+'. Elige Guardar como PDF.':undefined);return}
       if(d&&d.error==='clave')dropClave();
       imprimirCotizacion(L,existente||folioProvisional(),cliente,d&&d.error==='clave'?'Clave incorrecta. El PDF sale sin guardar.':'No se pudieron guardar los cambios. El PDF sale sin registrar.');
@@ -955,6 +967,7 @@
     var clave=getClave();if(!clave)return;
     var cliente=$('cliente').value.trim()||'Cliente mostrador',
         total=L.reduce(function(a,l){return a+l.total},0);
+    if(cancelaPorOtraPersona(cliente))return;
     if(!confirm('¿Registrar el pedido de '+cliente+' por '+money(total)+' MXN?\n\nAnticipo antes de imprimir (50%): '+money(Math.ceil(total*50)/100)+'.'))return;
     var btn=$('pedido');btn.disabled=true;btn.textContent='Guardando la cotización…';
     var lineas=lineasApi(L),entrega=$('fechaEntrega').value;
@@ -967,12 +980,12 @@
         else toast('No se pudo guardar la cotización');
         return;
       }
-      st.folioCot=c.folio;save();
+      st.folioCot=c.folio;st.cotCliente=cliente;save();
       btn.textContent='Registrando el pedido…';
       return api({accion:'pedido',clave:clave,cliente:cliente,lineas:lineas,cotizacion:c.folio,entrega:entrega}).then(function(d){
         if(d&&d.exito){
           keepClave(clave);
-          st.lineas=[];st.folioCot='';st.cotSig='';
+          st.lineas=[];st.folioCot='';st.cotSig='';st.cotCliente='';
           ['cliente','pieza','detalles','gramos','tiempo','fechaEntrega'].forEach(function(id){$(id).value=''});
           $('cantidad').value=1;
           save();renderLineas();refreshHead();schedule();
@@ -1014,7 +1027,7 @@
           l.color=its[0]?its[0].color:'#888888';l.swatches=its.map(function(x){return x.color});
         });
         st.lineas=ls;st.editIdx=null;st.folioCot=folio;
-        var cli=d.cliente||'Cliente mostrador';
+        var cli=d.cliente||'Cliente mostrador';st.cotCliente=cli;
         $('cliente').value=cli==='Cliente mostrador'?'':cli;
         $('fechaEntrega').value=d.entrega||'';
         st.cotSig=firma(ls,cli);
@@ -1026,7 +1039,7 @@
           return;
         }
         if(copia){
-          st.folioCot='';st.cotSig='';$('cliente').value='';save();updateFolioUI();refreshHead();
+          st.folioCot='';st.cotSig='';st.cotCliente='';$('cliente').value='';save();updateFolioUI();refreshHead();
           toast('Copia lista. Elige a la otra persona y exporta: se guarda como cotización nueva.');
           $('cliente').focus();return;
         }
@@ -1413,7 +1426,7 @@
   $('cancelarEdicion').addEventListener('click',cancelarEdicion);
   $('nuevaCot').addEventListener('click',nuevaCotizacion);
   $('nuevaCot2').addEventListener('click',nuevaCotizacion);
-  $('copiaNueva').addEventListener('click',function(){st.folioCot='';st.cotSig='';save();updateFolioUI();toast('Al exportar se guardará como una cotización nueva.')});
+  $('copiaNueva').addEventListener('click',function(){st.folioCot='';st.cotSig='';st.cotCliente='';save();updateFolioUI();toast('Al exportar se guardará como una cotización nueva.')});
   $('cotBuscar').addEventListener('input',function(){clearTimeout(buscarT);buscarT=setTimeout(cargarCotizaciones,400)});
   $('loginBtn').addEventListener('click',entrarSalir);
   (function(){var g='';try{g=localStorage.getItem('shammah_clave')||''}catch(e){}
