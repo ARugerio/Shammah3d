@@ -9,7 +9,9 @@
   // ---------- Venta directa ----------
   function guardarDirecta(){
     var desc=$('dDesc').value.trim(),monto=parseFloat($('dMonto').value),
-        piezas=Math.max(1,parseInt($('dPiezas').value,10)||1),gramos=parseFloat($('dGramos').value)||0;
+        piezas=Number($('dPiezas').value===''?1:$('dPiezas').value),gramos=$('dGramos').value===''?0:Number($('dGramos').value);
+    if(!(piezas>=1)||piezas!==Math.floor(piezas)){toast('Las piezas deben ser un número entero, 1 o más');$('dPiezas').focus();return}
+    if(!(gramos>=0)){toast('Los gramos no pueden ser negativos');$('dGramos').focus();return}
     if(!desc){toast('Escribe qué se vendió');$('dDesc').focus();return}
     if(!(monto>0)){toast('Escribe el monto cobrado');$('dMonto').focus();return}
     var cliDir=$('dCliente').value.trim();

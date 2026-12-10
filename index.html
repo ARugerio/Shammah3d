@@ -328,7 +328,7 @@
       <dl class="pn-kpis">
         <div><dt>Vendido este mes</dt><dd><span id="kVend">—</span><span class="delta" id="kDelta"></span></dd></div>
         <div><dt>Cobrado este mes</dt><dd id="kCob">—</dd></div>
-        <div><dt>Por cobrar en total</dt><dd id="kPor">—</dd></div>
+        <div><dt>Por cobrar (sin crochet)</dt><dd id="kPor">—</dd></div>
         <div><dt>Pedidos este mes</dt><dd id="kPed">—</dd></div>
         <div><dt>Salió este mes</dt><dd id="kSal">—</dd></div>
       </dl>
@@ -1199,7 +1199,9 @@
     host.appendChild(boton('Guardar precio','main',function(){
       var v=parseFloat(m.value);
       if(!(v>0)){toast('Escribe el precio por pieza.');return}
-      if(!confirm('¿Cambiar el pedido '+x.folio+' a '+money(v)+' por pieza?\nEl total pasa de '+money(x.total)+' a '+money(Math.round(v*pz*100)/100)+' y se recalculan los apartados.'))return;
+      var varias=String(x.detalle||'').split('\n').length>1;
+      if(!confirm('¿Cambiar el pedido '+x.folio+' a '+money(v)+' por pieza?\nEl total pasa de '+money(x.total)+' a '+money(Math.round(v*pz*100)/100)+' y se recalculan los apartados.'+
+        (varias?'\n\nOJO: este pedido tiene varias partidas. El nuevo total se reparte entre ellas en la misma proporción, y los precios de cada partida cambian.':'')))return;
       accionTablero({accion:'cambiarPrecio',folio:x.folio,precio:v},'Precio actualizado');
     }));
     host.hidden=false;m.focus();m.select();

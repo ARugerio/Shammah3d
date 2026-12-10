@@ -162,7 +162,13 @@
       var t=celda('span','');
       if(it.tipo==='pedido'){
         t.appendChild(celda('b','','Pedido '+it.folio));
-        t.appendChild(document.createTextNode(' · '+it.detalle+' · total '+money(it.total)+' · '+fechaCorta(it.fecha)));
+        var varias=it.lineas&&it.lineas.length>1;
+        t.appendChild(document.createTextNode(' · '+(varias?it.lineas.length+' partidas':it.detalle)+' · total '+money(it.total)+' · '+fechaCorta(it.fecha)));
+        if(varias){
+          var pl=document.createElement('ul');pl.className='cob-partidas';
+          it.lineas.forEach(function(x){pl.appendChild(celda('li','',x))});
+          t.appendChild(pl);
+        }
       }else{
         t.appendChild(celda('b','',it.detalle));
         t.appendChild(document.createTextNode(' · '+money(it.total)+' · '+fechaCorta(it.fecha)+' · deuda suelta'));
