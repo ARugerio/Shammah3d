@@ -2,7 +2,7 @@
    Usa las ayudas compartidas de la pagina por medio de window.SHAMMAH. */
 (function(){
   var S=window.SHAMMAH;
-  if(!S)return;
+  if(!S||S.v!==1)return; // si la página y este archivo son de versiones distintas, no se registra (y la página avisa que recargues)
   var $=function(id){return document.getElementById(id)};
   var api=S.api,celda=S.celda,dropClave=S.dropClave,getClave=S.getClave,keepClave=S.keepClave,money=S.money;
 

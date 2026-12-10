@@ -2,7 +2,7 @@
    Usa las ayudas compartidas de la pagina por medio de window.SHAMMAH. */
 (function(){
   var S=window.SHAMMAH;
-  if(!S)return;
+  if(!S||S.v!==1)return; // si la página y este archivo son de versiones distintas, no se registra (y la página avisa que recargues)
   var $=function(id){return document.getElementById(id)};
   var api=S.api,boton=S.boton,celda=S.celda,dropClave=S.dropClave,fechaCorta=S.fechaCorta,getClave=S.getClave,keepClave=S.keepClave,money=S.money,setAuth=S.setAuth,toast=S.toast;
 
@@ -21,7 +21,7 @@
       if(!S.auth())return;
       if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';toast('Salida '+d.folio+' registrada');cargarSalidas()}
       else if(d&&d.error==='clave'){dropClave();setAuth(false)}
-      else if(d&&d.error==='bloqueado'){toast('Demasiados intentos. Espera unos 15 minutos.')}
+      else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
       else if(d&&d.error==='sin_hoja'){toast('Falta la pestaña de salidas. Corre prepararHojas.')}
       else if(d&&d.error==='Acción no reconocida'){toast('El servidor todavía no tiene las salidas. Pega el Codigo.gs nuevo.')}
       else{toast('No se pudo registrar la salida')}

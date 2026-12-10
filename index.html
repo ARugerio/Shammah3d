@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js"></script>
-<link rel="stylesheet" href="estilos.css">
+<script src="app.js?v=20261210"></script>
+<link rel="stylesheet" href="estilos.css?v=20261210">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -708,7 +708,7 @@
     pedir(0).then(function(d){
       if(my!==seq)return;
       if(d&&d.error==='clave'){dropClave();setAuth(false);return}
-      if(d&&d.error==='bloqueado')return fail('Demasiados intentos fallidos. Espera unos 15 minutos.');
+      if(d&&d.error==='bloqueado')return fail('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.');
       if(!d||!d.exito||!isFinite(d.precioUnitario)||!isFinite(d.totalMonto))throw new Error('respuesta');
       var n=0;for(var q in qcache)n++;if(n>=60)qcache={};
       qcache[llave]=d;
@@ -1376,7 +1376,7 @@
     api({accion:'verificar',clave:clave},15000).then(function(d){
       if(d&&d.exito){setAuth(true);keepClave(clave);cargarClientes();if(!silencioso)toast('Listo, ya puedes ver todo')}
       else if(d&&d.error==='clave'){dropClave();setAuth(false);if(!silencioso)toast('Clave incorrecta')}
-      else if(d&&d.error==='bloqueado'){if(!silencioso)toast('Demasiados intentos. Espera unos 15 minutos.')}
+      else if(d&&d.error==='bloqueado'){if(!silencioso)toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
       else if(!silencioso)toast('El servidor todavía no tiene el acceso. Pega el Codigo.gs nuevo y haz Deploy.');
     }).catch(function(){if(!silencioso)toast('No se pudo verificar. Revisa tu conexión.')});
   }
@@ -1407,7 +1407,7 @@
 
   function setCant(n){$('cantidad').value=Math.max(1,n);schedule()}
 
-  window.SHAMMAH={api:api,auth:function(){return AUTH},boton:boton,celda:celda,money:money,fechaCorta:fechaCorta,cargarClientes:cargarClientes,dropClave:dropClave,getClave:getClave,keepClave:keepClave,setAuth:setAuth,toast:toast};
+  window.SHAMMAH={v:1,api:api,auth:function(){return AUTH},boton:boton,celda:celda,money:money,fechaCorta:fechaCorta,cargarClientes:cargarClientes,dropClave:dropClave,getClave:getClave,keepClave:keepClave,setAuth:setAuth,toast:toast};
   // Cuando terminan de cargar todos los archivos: si falta alguno, avisar; y si ya estabas en esa pestaña, cargarla.
   window.addEventListener('load',function(){
     paginaCargada=true;
@@ -1450,9 +1450,9 @@
 })();
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
-<script src="cobranza.js"></script>
-<script src="salidas.js"></script>
-<script src="ventadirecta.js"></script>
-<script src="resumen.js"></script>
+<script src="cobranza.js?v=20261210"></script>
+<script src="salidas.js?v=20261210"></script>
+<script src="ventadirecta.js?v=20261210"></script>
+<script src="resumen.js?v=20261210"></script>
 </body>
 </html>
