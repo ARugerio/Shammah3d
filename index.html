@@ -1384,6 +1384,7 @@
     if(c)verificar(c,false);
   }
 
+  var paginaCargada=false;
   function ver(v){
     if(!AUTH&&v!=='cot')v='cot';
     var ids={cot:'vCot',cots:'vCots',dir:'vDir',sal:'vSal',tab:'vTab',cob:'vCob',pan:'vPan'};
@@ -1392,9 +1393,11 @@
     document.querySelectorAll('.nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.v===v?'true':'false')});
     clearInterval(refresco);
     if(v==='tab'){cargarTablero(true);refresco=setInterval(function(){cargarTablero(false)},60000)}
-    if(v==='pan'&&window.SHAMMAH.pan)window.SHAMMAH.pan.cargar(false);
-    if(v==='sal'&&window.SHAMMAH.sal)window.SHAMMAH.sal.cargar();
-    if(v==='cob'&&window.SHAMMAH.cob)window.SHAMMAH.cob.cargar();
+    if(v==='pan'||v==='sal'||v==='cob'){
+      var mod=window.SHAMMAH[v];
+      if(mod)mod.cargar(v==='pan'?false:undefined);
+      else if(paginaCargada)toast('No cargó esta pestaña. Recarga la página (si sigue igual, avísame).');
+    }
     if(v==='cots')cargarCotizaciones();
     if(v==='cot')fitPrice();
     window.scrollTo(0,0);
@@ -1403,6 +1406,14 @@
   function setCant(n){$('cantidad').value=Math.max(1,n);schedule()}
 
   window.SHAMMAH={api:api,auth:function(){return AUTH},boton:boton,celda:celda,money:money,fechaCorta:fechaCorta,cargarClientes:cargarClientes,dropClave:dropClave,getClave:getClave,keepClave:keepClave,setAuth:setAuth,toast:toast};
+  // Cuando terminan de cargar todos los archivos: si falta alguno, avisar; y si ya estabas en esa pestaña, cargarla.
+  window.addEventListener('load',function(){
+    paginaCargada=true;
+    var S=window.SHAMMAH,faltan=['cob','sal','pan','dir'].filter(function(k){return !S[k]});
+    if(faltan.length&&AUTH)toast('Algo no cargó bien. Recarga la página.');
+    var actual=document.body.dataset.v;
+    if(S[actual]&&(actual==='cob'||actual==='sal'||actual==='pan'))ver(actual);
+  });
   st.lineas=[];
   load();buildChips();refreshHead();renderLineas();
   document.querySelectorAll('input[name=modoColor]').forEach(function(r){r.addEventListener('change',function(){setModo(this.value)})});

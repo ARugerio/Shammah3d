@@ -32,4 +32,5 @@
   }
 
   $('dGuardar').addEventListener('click',guardarDirecta);
+  S.dir={};
 })();
