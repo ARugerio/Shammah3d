@@ -174,6 +174,11 @@
         li.appendChild(boton('Editar','',function(){if(eh.hidden)formEditar(it,eh);else eh.hidden=true}));
         li.appendChild(eh);
       }
+      // Una venta o pedido que se capturó de más: se descarta igual que desde Pedidos. Solo si no tiene pagos
+      // (si ya pagó algo, primero se anula ese pago abajo, en "Lo que ha pagado").
+      if(it.tipo==='pedido'&&(Number(it.total)||0)-it.saldo<=0.005)li.appendChild(boton('Quitar','danger',function(){
+        if(confirm('¿Seguro que quieres quitar el pedido '+it.folio+' ('+it.detalle+', '+money(it.total)+') de '+o.persona+'?\n\nSale de Pedidos y de las cuentas. Si te equivocas, se restaura en la hoja cambiando su Estado.'))accionCobranza({accion:'actualizar',folio:it.folio,campo:'estado',valor:'Descartado'},'Pedido quitado');
+      }));
       if(it.tipo==='suelta'&&it.cobrado<=0.005)li.appendChild(boton('Quitar','danger',function(){
         if(confirm('¿Quitar "'+it.detalle+'" ('+money(it.total)+') de la cuenta de '+o.persona+'?'))accionCobranza({accion:'anularCargo',folio:it.folio},'Quitado');
       }));
