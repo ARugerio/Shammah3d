@@ -10,11 +10,11 @@
   function guardarDirecta(){
     var desc=$('dDesc').value.trim(),monto=parseFloat($('dMonto').value),
         piezas=Number($('dPiezas').value===''?1:$('dPiezas').value),gramos=$('dGramos').value===''?0:Number($('dGramos').value);
-    if(!(piezas>=1)||piezas!==Math.floor(piezas)){toast('Las piezas deben ser un número entero, 1 o más');$('dPiezas').focus();return}
-    if(!(gramos>=0)){toast('Los gramos no pueden ser negativos');$('dGramos').focus();return}
+    if(!(piezas>=1)||piezas>10000||piezas!==Math.floor(piezas)){toast('Las piezas deben ser un número entero, de 1 a 10,000');$('dPiezas').focus();return}
+    if(!(gramos>=0)||gramos>100000){toast('Los gramos van de 0 a 100,000');$('dGramos').focus();return}
     if(!desc){toast('Escribe qué se vendió');$('dDesc').focus();return}
     if(!(monto>0)){toast('Escribe el monto cobrado');$('dMonto').focus();return}
-    var cliDir=$('dCliente').value.trim();
+    var cliDir=$('dCliente').value.trim().replace(/\s+/g,' ');
     if(!$('dPagado').checked&&(!cliDir||/^cliente mostrador$/i.test(cliDir))){toast('Escribe el nombre de quien compró');$('dCliente').focus();return}
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
     var clave=getClave();if(!clave)return;
@@ -28,6 +28,9 @@
         toast('Venta '+d.folio+' registrada');cargarClientes();
       }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
       else if(d&&d.error==='sin_hoja'){toast('Falta una pestaña en la hoja. Corre prepararHojas.')}
+      else if(d&&d.error==='piezas_invalidas'){toast('Las piezas deben ser un número entero, de 1 a 10,000')}
+      else if(d&&d.error==='gramos_invalidos'){toast('Los gramos van de 0 a 100,000')}
+      else if(d&&d.error==='sin_nombre'){toast('Escribe el nombre de quien compró')}
       else{toast('No se pudo registrar la venta')}
     }).catch(function(){toast('No se pudo registrar. Revisa tu conexión.')})
       .then(function(){btn.disabled=false;btn.textContent='Registrar venta'});

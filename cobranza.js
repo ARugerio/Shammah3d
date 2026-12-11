@@ -11,7 +11,8 @@
   var COB_PRE='';
   function cobError(d){
     if(d&&d.error==='clave'){dropClave();setAuth(false)}
-    else if(d&&d.error==='sin_hoja')toast('Falta la pestaña Cobranza. Corre prepararHojas.');
+    else if(d&&d.error==='sin_hoja')toast('Falta una pestaña en la hoja (Cobranza o Abonos). Corre prepararHojas.');
+    else if(d&&d.error==='parcial'){toast('Solo se alcanzó a aplicar '+money(d.aplicado||0)+' del pago. Revisa la cuenta antes de repetirlo.');cargarCobranza()}
     else if(d&&d.error==='sin_deuda')toast('Esa persona no tiene nada que pagar.');
     else if(d&&d.error==='excede')toast('Esa persona solo debe '+money(d.saldo)+'.');
     else if(d&&d.error==='cobrado')toast('Ya tiene cobros. Anula primero el pago.');
@@ -108,13 +109,21 @@
       document.body.removeChild(a);r?ok():no();
     });
   }
+  // Para el cliente solo va "N pz · Pieza": sin filamento, gramos ni tiempo (eso es interno).
+  function sinInterno(l){
+    var m=String(l).match(/^(.*?) \((?:[^()]|\([^()]*\))*\) · (?:sin gramos ni tiempo|[\d.,]+ g · [^—]*)(?: — .*)?$/);
+    return m?m[1]:String(l);
+  }
+  function nombrePedido(it){
+    return (it.lineas&&it.lineas.length>1?it.lineas:[it.detalle]).map(sinInterno).join(' + ');
+  }
   function textoCuenta(o,datosPago){
     var nombre=String(o.persona).trim().split(/\s+/)[0];
     var L=['Hola '+nombre+', te comparto tu cuenta con SHAMMAH CREA 3D:',''];
     o.items.forEach(function(it){
       if(!(it.saldo>0.005))return;
       var f=fechaCorta(it.fecha);
-      L.push('• '+(f?f+' · ':'')+it.detalle+' · '+money(it.saldo));
+      L.push('• '+(f?f+' · ':'')+nombrePedido(it)+' · '+money(it.saldo));
     });
     L.push('','Total por pagar: '+money(o.debe));
     if(datosPago)L.push('','Datos para transferencia:',datosPago);
@@ -183,7 +192,7 @@
       // Una venta o pedido que se capturó de más: se descarta igual que desde Pedidos. Solo si no tiene pagos
       // (si ya pagó algo, primero se anula ese pago abajo, en "Lo que ha pagado").
       if(it.tipo==='pedido'&&(Number(it.total)||0)-it.saldo<=0.005)li.appendChild(boton('Quitar','danger',function(){
-        if(confirm('¿Seguro que quieres quitar el pedido '+it.folio+' ('+it.detalle+', '+money(it.total)+') de '+o.persona+'?\n\nSale de Pedidos y de las cuentas. Si te equivocas, se restaura en la hoja cambiando su Estado.'))accionCobranza({accion:'actualizar',folio:it.folio,campo:'estado',valor:'Descartado'},'Pedido quitado');
+        if(confirm('¿Seguro que quieres quitar el pedido '+it.folio+' ('+(it.lineas&&it.lineas.length>1?it.lineas.length+' partidas':it.detalle)+', '+money(it.total)+') de '+o.persona+'?\n\nSale de Pedidos y de las cuentas. Si te equivocas, se restaura en la hoja cambiando su Estado.'))accionCobranza({accion:'actualizar',folio:it.folio,campo:'estado',valor:'Descartado'},'Pedido quitado');
       }));
       if(it.tipo==='suelta'&&it.cobrado<=0.005)li.appendChild(boton('Quitar','danger',function(){
         if(confirm('¿Quitar "'+it.detalle+'" ('+money(it.total)+') de la cuenta de '+o.persona+'?'))accionCobranza({accion:'anularCargo',folio:it.folio},'Quitado');
@@ -240,7 +249,7 @@
       if(o.debe>0.005)act.appendChild(boton('Me pagó','main',function(){if(fh.hidden)formPago(o,fh);else fh.hidden=true}));
       if(o.debe>0.005)act.appendChild(boton('Copiar cuenta','',function(){copiarCuenta(o)}));
       act.appendChild(boton('Ver historial','',function(){if(hh.dataset.abierto==='1'){hh.textContent='';hh.dataset.abierto='0'}else{hh.dataset.abierto='1';historial(o,hh)}}));
-      act.appendChild(boton('Renombrar','',function(){if(rh.hidden)formRenombrar(o,rh);else rh.hidden=true}));
+      if(normBusca(o.persona)!=='cliente mostrador')act.appendChild(boton('Renombrar','',function(){if(rh.hidden)formRenombrar(o,rh);else rh.hidden=true}));
       li.appendChild(act);li.appendChild(fh);li.appendChild(rh);li.appendChild(hh);ul.appendChild(li);
       if(q&&lista.length===1){hh.dataset.abierto='1';historial(o,hh)}
     });
