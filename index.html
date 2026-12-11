@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261210"></script>
-<link rel="stylesheet" href="estilos.css?v=20261210">
+<script src="app.js?v=20261211"></script>
+<link rel="stylesheet" href="estilos.css?v=20261211">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -897,9 +897,11 @@
 
   // Si hay una cotización abierta de otra persona y ahora se escribió otro nombre, no se le encima: se pregunta.
   // Devuelve true si el usuario canceló.
+  function normNombre(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim()}
   function cancelaPorOtraPersona(cliente){
     var dueno=st.cotCliente;
-    if(!st.folioCot||!dueno||dueno.toLowerCase()===String(cliente).toLowerCase())return false;
+    // Una cotización de "Cliente mostrador" no tiene dueño: ponerle nombre es lo normal y no pregunta.
+    if(!st.folioCot||!dueno||normNombre(dueno)==='cliente mostrador'||normNombre(dueno)===normNombre(cliente))return false;
     if(!confirm('La cotización '+st.folioCot+' es de '+dueno+', y ahora escribiste a '+cliente+'.\n\nAceptar: se guarda como cotización NUEVA para '+cliente+' y la de '+dueno+' queda intacta.\nCancelar: no se hace nada (puedes corregir el nombre).'))return true;
     st.folioCot='';st.cotSig='';st.cotCliente='';save();updateFolioUI();
     return false;
@@ -967,8 +969,8 @@
     var clave=getClave();if(!clave)return;
     var cliente=$('cliente').value.trim()||'Cliente mostrador',
         total=L.reduce(function(a,l){return a+l.total},0);
-    if(cancelaPorOtraPersona(cliente))return;
     if(!confirm('¿Registrar el pedido de '+cliente+' por '+money(total)+' MXN?\n\nAnticipo antes de imprimir (50%): '+money(Math.ceil(total*50)/100)+'.'))return;
+    if(cancelaPorOtraPersona(cliente))return;
     var btn=$('pedido');btn.disabled=true;btn.textContent='Guardando la cotización…';
     var lineas=lineasApi(L),entrega=$('fechaEntrega').value;
     // Primero la cotización (si aún no existe), luego el pedido ligado a ella: un solo botón, sin pasar por PDF.
@@ -1450,9 +1452,9 @@
 })();
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
-<script src="cobranza.js?v=20261210"></script>
-<script src="salidas.js?v=20261210"></script>
-<script src="ventadirecta.js?v=20261210"></script>
-<script src="resumen.js?v=20261210"></script>
+<script src="cobranza.js?v=20261211"></script>
+<script src="salidas.js?v=20261211"></script>
+<script src="ventadirecta.js?v=20261211"></script>
+<script src="resumen.js?v=20261211"></script>
 </body>
 </html>
