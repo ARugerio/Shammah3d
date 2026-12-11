@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261211"></script>
-<link rel="stylesheet" href="estilos.css?v=20261211">
+<script src="app.js?v=20261212"></script>
+<link rel="stylesheet" href="estilos.css?v=20261212">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -1139,6 +1139,7 @@
       else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta.')}
       else if(d&&d.error==='excede')toast('El abono es mayor que lo que falta ('+money(d.saldo)+').');
       else if(d&&d.error==='liquidado')toast('Ese pedido ya está pagado.');
+      else if(d&&d.error==='pagado')toast('Ese pedido ya tiene pagos. Anula primero los pagos en Cobranza.');
       else if(d&&d.error==='menor_abonado')toast('Ya se cobraron '+money(d.abonado)+', más que el nuevo total.');
       else if(d&&d.error==='asignado')toast('Ya asignaste '+money(d.asignado)+' a personas en Cobranza. Quita eso primero.');
       else if(d&&d.error==='Acción no reconocida')toast('El servidor todavía no tiene esta función. Pega el Codigo.gs nuevo.');
@@ -1452,9 +1453,9 @@
 })();
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
-<script src="cobranza.js?v=20261211"></script>
-<script src="salidas.js?v=20261211"></script>
-<script src="ventadirecta.js?v=20261211"></script>
-<script src="resumen.js?v=20261211"></script>
+<script src="cobranza.js?v=20261212"></script>
+<script src="salidas.js?v=20261212"></script>
+<script src="ventadirecta.js?v=20261212"></script>
+<script src="resumen.js?v=20261212"></script>
 </body>
 </html>
