@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261212"></script>
-<link rel="stylesheet" href="estilos.css?v=20261212">
+<script src="app.js?v=20261213"></script>
+<link rel="stylesheet" href="estilos.css?v=20261213">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -993,6 +993,7 @@
           save();renderLineas();refreshHead();schedule();
           toast('Pedido '+d.folio+' registrado. Anticipo de '+money(Math.ceil(total*50)/100)+' antes de imprimir.');cargarClientes();
         }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
+        else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
         else if(d&&d.error==='sin_hoja'){toast('Falta una pestaña en la hoja. Corre prepararHojas.')}
         else if(d&&d.error==='duplicado'){toast('Esa cotización ya es un pedido.')}
         else{toast('La cotización quedó guardada, pero no se registró el pedido. Intenta de nuevo.')}
@@ -1453,9 +1454,9 @@
 })();
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
-<script src="cobranza.js?v=20261212"></script>
-<script src="salidas.js?v=20261212"></script>
-<script src="ventadirecta.js?v=20261212"></script>
-<script src="resumen.js?v=20261212"></script>
+<script src="cobranza.js?v=20261213"></script>
+<script src="salidas.js?v=20261213"></script>
+<script src="ventadirecta.js?v=20261213"></script>
+<script src="resumen.js?v=20261213"></script>
 </body>
 </html>

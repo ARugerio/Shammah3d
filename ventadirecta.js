@@ -27,6 +27,8 @@
         $('dPiezas').value=1;
         toast('Venta '+d.folio+' registrada');cargarClientes();
       }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
+      else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
+      else if(d&&d.error==='interno'){toast('Google falló y la venta no se guardó. Inténtalo de nuevo.')}
       else if(d&&d.error==='sin_hoja'){toast('Falta una pestaña en la hoja. Corre prepararHojas.')}
       else if(d&&d.error==='piezas_invalidas'){toast('Las piezas deben ser un número entero, de 1 a 10,000')}
       else if(d&&d.error==='gramos_invalidos'){toast('Los gramos van de 0 a 100,000')}
