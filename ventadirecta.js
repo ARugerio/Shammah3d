@@ -7,9 +7,15 @@
   var api=S.api,cargarClientes=S.cargarClientes,dropClave=S.dropClave,getClave=S.getClave,keepClave=S.keepClave,toast=S.toast;
 
   // ---------- Venta directa ----------
+  function negocioSel(){var r=document.querySelector('input[name=dNegocio]:checked');return r?r.value:'3D'}
+  function sinGramos(){var n=negocioSel();return n==='Crochet'||n==='Laser'}
+  function ajustarNegocio(){$('dGramosBox').hidden=sinGramos()}
+  Array.prototype.forEach.call(document.querySelectorAll('input[name=dNegocio]'),function(r){r.addEventListener('change',ajustarNegocio)});
+  ajustarNegocio();
   function guardarDirecta(){
     var desc=$('dDesc').value.trim(),monto=parseFloat($('dMonto').value),
         piezas=Number($('dPiezas').value===''?1:$('dPiezas').value),gramos=$('dGramos').value===''?0:Number($('dGramos').value);
+    if(sinGramos()){gramos=0}
     if(!(piezas>=1)||piezas>10000||piezas!==Math.floor(piezas)){toast('Las piezas deben ser un número entero, de 1 a 10,000');$('dPiezas').focus();return}
     if(!(gramos>=0)||gramos>100000){toast('Los gramos van de 0 a 100,000');$('dGramos').focus();return}
     if(!desc){toast('Escribe qué se vendió');$('dDesc').focus();return}
@@ -20,7 +26,7 @@
     var clave=getClave();if(!clave)return;
     var btn=$('dGuardar');btn.disabled=true;btn.textContent='Guardando…';
     api({accion:'ventaDirecta',clave:clave,cliente:$('dCliente').value.trim()||'Cliente mostrador',descripcion:desc,piezas:piezas,monto:monto,gramos:gramos,
-      negocio:document.querySelector('input[name=dNegocio]:checked').value,metodo:document.querySelector('input[name=dMetodo]:checked').value,pagado:$('dPagado').checked,entregado:$('dEntregado').checked}).then(function(d){
+      negocio:negocioSel(),metodo:document.querySelector('input[name=dMetodo]:checked').value,pagado:$('dPagado').checked,entregado:$('dEntregado').checked}).then(function(d){
       if(d&&d.exito){
         keepClave(clave);
         ['dCliente','dDesc','dMonto','dGramos'].forEach(function(id){$(id).value=''});

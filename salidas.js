@@ -9,6 +9,9 @@
   // ---------- Salidas ----------
   var AYUDA_AP={'Material y refacciones':'Filamento, boquillas, placas y repuestos.','Impuestos y redes':'Pagos de impuestos, comisiones y publicidad.',
                 'Crecimiento':'Equipo, herramientas y la segunda impresora.','Libre':'Retiros personales.'};
+  var NOMBRE_RUBRO={'Laser':'Láser'};
+  // Si el selector sigue oculto (servidor viejo), no se manda rubro.
+  function rubroSel(){var r=$('sRubBox').hidden?null:document.querySelector('input[name=sRub]:checked');return r?r.value:'General'}
   function guardarSalida(){
     var concepto=$('sConcepto').value.trim(),monto=parseFloat($('sMonto').value);
     if(!concepto){toast('Escribe qué se pagó');$('sConcepto').focus();return}
@@ -17,11 +20,13 @@
     var clave=getClave();if(!clave)return;
     var btn=$('sGuardar');btn.disabled=true;btn.textContent='Guardando…';
     api({accion:'salida',clave:clave,concepto:concepto,monto:monto,
-      apartado:document.querySelector('input[name=sAp]:checked').value,metodo:document.querySelector('input[name=sMet]:checked').value}).then(function(d){
+      apartado:document.querySelector('input[name=sAp]:checked').value,metodo:document.querySelector('input[name=sMet]:checked').value,
+      rubro:rubroSel()}).then(function(d){
       if(!S.auth())return;
       if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';toast('Salida '+d.folio+' registrada');cargarSalidas()}
       else if(d&&d.error==='clave'){dropClave();setAuth(false)}
       else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
+      else if(d&&d.error==='rubro_invalido'){toast('Elige un rubro de la lista')}
       else if(d&&d.error==='sin_hoja'){toast('Falta la pestaña de salidas. Corre prepararHojas.')}
       else if(d&&d.error==='Acción no reconocida'){toast('El servidor todavía no tiene las salidas. Pega el Codigo.gs nuevo.')}
       else{toast('No se pudo registrar la salida')}
@@ -36,6 +41,7 @@
       if(!S.auth())return;
       if(d&&d.exito){
         keepClave(clave);
+        if(d.rubros&&S.rubrosListos)S.rubrosListos();
         $('sMes').textContent=d.mes>0?'Este mes han salido '+money(d.mes)+'.':'Este mes no ha salido dinero.';
         var ul=$('sLista');ul.textContent='';
         if(!d.salidas.length){var e=celda('li','empty','Todavía no hay salidas registradas.');e.style.borderBottom='0';ul.appendChild(e);return}
@@ -43,7 +49,7 @@
           var li=document.createElement('li');
           li.appendChild(celda('span','c',x.concepto));
           li.appendChild(celda('span','m',money(x.monto)));
-          li.appendChild(celda('span','meta',[x.apartado,x.metodo,fechaCorta(x.fecha)].filter(Boolean).join(' · ')+' · '+x.folio));
+          li.appendChild(celda('span','meta',[x.apartado,x.rubro&&(NOMBRE_RUBRO[x.rubro]||x.rubro),x.metodo,fechaCorta(x.fecha)].filter(Boolean).join(' · ')+' · '+x.folio));
           li.appendChild(boton('Anular','danger',function(){
             if(!confirm('¿Anular la salida '+x.folio+' ('+x.concepto+' por '+money(x.monto)+')?\nSe regresa el dinero a su apartado.'))return;
             api({accion:'anularSalida',clave:clave,folio:x.folio}).then(function(r){

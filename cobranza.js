@@ -70,7 +70,7 @@
   }
   function formEditar(it,host){
     host.textContent='';host.className='cob-edit';
-    var pz=Math.max(1,it.piezas||1),conPrecio=it.negocio!=='Crochet';
+    var pz=Math.max(1,it.piezas||1),conPrecio=it.negocio==='3D';
     var d=document.createElement('input');d.type='text';d.maxLength=200;d.value=it.descEditable||'';
     var m=document.createElement('input');m.type='number';m.step='0.01';m.min='0';m.inputMode='decimal';m.value=Math.round(it.total/pz*100)/100;
     var res=celda('span','lbl','');
@@ -243,7 +243,7 @@
       var np=o.items.filter(function(i){return i.tipo==='pedido'}).length, ns=o.items.length-np;
       var resumen=np?np+(np===1?' pedido':' pedidos'):'';
       if(ns)resumen+=(resumen?' y ':'')+ns+(ns===1?' deuda suelta':' deudas sueltas');
-      li.appendChild(celda('div','it-meta',o.debe>0.005?'Debe '+resumen+(o.negocio?' ('+o.negocio+')':'')+'. Lo que pague se reparte del más antiguo al más nuevo.':'No debe nada.'));
+      li.appendChild(celda('div','it-meta',o.debe>0.005?'Debe '+resumen+(o.negocio?' ('+(o.negocio==='Laser'?'Láser':o.negocio)+')':'')+'. Lo que pague se reparte del más antiguo al más nuevo.':'No debe nada.'));
       var act=celda('div','it-act');
       var fh=document.createElement('div');fh.hidden=true;
       var rh=document.createElement('div');rh.hidden=true;
