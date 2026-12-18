@@ -93,7 +93,7 @@
       bar.appendChild(seg);
       var li=document.createElement('li'),i=document.createElement('i');i.style.background=g[2];
       li.appendChild(i);li.appendChild(celda('span','',g[1]));
-      li.appendChild(celda('span','n',money0(v)));li.appendChild(celda('span','n s',sv?money0(sv):'—'));li.appendChild(celda('span','n q',(queda<0?'-':'')+money0(Math.abs(queda))));
+      li.appendChild(celda('span','n',money(v)));li.appendChild(celda('span','n s',sv?money(sv):'—'));li.appendChild(celda('span','n q',moneyS(queda)));
       ul.appendChild(li);
       filas.push([g[1],money(v),money(sv),moneyS(queda)]);
     });
@@ -137,7 +137,7 @@
     var bar=document.createElement('div');bar.className='stack';bar.setAttribute('role','img');bar.setAttribute('aria-label','Proporción de lo vendido por negocio');
     var conGasto=!!(r.total&&r.total.gastado!==undefined&&r.total.gastado!==null);
     var ul=document.createElement('ul');ul.className='leg rub'+(conGasto?' gas':'');
-    function dejaTxt(n){return n<0?'-'+money0(Math.abs(n)):money0(n)}
+    function dejaTxt(n){return moneyS(n)}
     function celdaDeja(n){var c=celda('span','n'+(n<0?' delta down':''),dejaTxt(n));return c}
     var cab=document.createElement('li');cab.className='h';
     cab.appendChild(celda('span',''));cab.appendChild(celda('span','','Negocio'));
@@ -156,9 +156,9 @@
       }
       var li=document.createElement('li'),i=document.createElement('i');i.style.background=g[2];
       li.appendChild(i);li.appendChild(celda('span','',g[1]));
-      li.appendChild(celda('span','n',money0(vend)));li.appendChild(celda('span','n',money0(cob)));li.appendChild(celda('span','n',money0(por)));
+      li.appendChild(celda('span','n',money(vend)));li.appendChild(celda('span','n',money(cob)));li.appendChild(celda('span','n',money(por)));
       var fila=[g[1],money(vend),money(cob),money(por)];
-      if(conGasto){li.appendChild(celda('span','n',money0(gas)));li.appendChild(celdaDeja(deja));fila.push(money(gas),moneyS(deja))}
+      if(conGasto){li.appendChild(celda('span','n',money(gas)));li.appendChild(celdaDeja(deja));fila.push(money(gas),moneyS(deja))}
       ul.appendChild(li);
       filas.push(fila);
     });
@@ -169,7 +169,7 @@
         var ls=document.createElement('li');
         ls.appendChild(celda('span',''));ls.appendChild(celda('span','','Sin rubro'));
         ['—','—','—'].forEach(function(t){ls.appendChild(celda('span','n',t))});
-        ls.appendChild(celda('span','n',money0(sg)));ls.appendChild(celda('span','n','—'));
+        ls.appendChild(celda('span','n',money(sg)));ls.appendChild(celda('span','n','—'));
         ul.appendChild(ls);
         filas.push(['Sin rubro','—','—','—',money(sg),'—']);
       }
@@ -177,9 +177,9 @@
     }
     var lt=document.createElement('li');lt.className='tot';
     lt.appendChild(celda('span',''));lt.appendChild(celda('span','','Gran total'));
-    lt.appendChild(celda('span','n',money0(gv)));lt.appendChild(celda('span','n',money0(gc)));lt.appendChild(celda('span','n',money0(gp)));
+    lt.appendChild(celda('span','n',money(gv)));lt.appendChild(celda('span','n',money(gc)));lt.appendChild(celda('span','n',money(gp)));
     var ft=['Gran total',money(gv),money(gc),money(gp)];
-    if(conGasto){lt.appendChild(celda('span','n',money0(gg)));lt.appendChild(celdaDeja(gd));ft.push(money(gg),moneyS(gd))}
+    if(conGasto){lt.appendChild(celda('span','n',money(gg)));lt.appendChild(celdaDeja(gd));ft.push(money(gg),moneyS(gd))}
     ul.appendChild(lt);
     filas.push(ft);
     if(tot>0)host.appendChild(bar);
@@ -198,24 +198,14 @@
     dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
     if(S.dz)S.dz.pintar(d.diezmo);
     $('crPor').textContent=money(d.crochet.porCobrar);$('crElla').textContent=money(d.crochet.cobrado);
-    var fondo=d.apartados.crecimiento-d.salidas.crecimiento;
-    var pct=Math.max(0,Math.min(100,fondo/d.meta*100));
-    $('hRec').textContent=(fondo<0?'-':'')+money0(Math.abs(fondo));
-    $('hMeta').textContent='de '+money0(d.meta)+' del '+String(d.metaNombre||'fondo').toLowerCase();
-    $('hMeterFill').style.width=pct+'%';
-    $('hMeter').setAttribute('aria-valuenow',String(Math.round(pct)));
-    $('hTxt').textContent=Math.round(pct)+'% de la meta. Faltan '+money0(Math.max(0,d.meta-fondo))+'.';
-    $('kVend').textContent=money0(d.mes.vendido);
     var de=$('kDelta');
     if(d.mes.anterior>0){
       var ch=Math.round((d.mes.vendido-d.mes.anterior)/d.mes.anterior*100);
-      de.className='delta '+(ch>0?'up':ch<0?'down':'eq');
-      de.textContent=(ch>0?'▲ +':ch<0?'▼ ':'= ')+ch+'% frente al mes pasado';
-    }else{de.className='delta eq';de.textContent=d.mes.vendido>0?'El mes pasado no hubo ventas':''}
-    $('kCob').textContent=money0(d.mes.cobrado);
-    $('kPor').textContent=money0(d.porCobrar);
+      de.className='sub delta '+(ch>0?'up':ch<0?'down':'eq');
+      de.textContent='Ventas de pedidos 3D: '+(ch>0?'▲ +':ch<0?'▼ ':'= ')+ch+'% frente al mes pasado';
+    }else{de.className='sub delta eq';de.textContent=d.mes.vendido>0?'Ventas de pedidos 3D: el mes pasado no hubo ventas':''}
     $('kPed').textContent=String(d.mes.pedidos);
-    $('kSal').textContent=money0(d.mes.salidas||0);
+    $('kSal').textContent=money(d.mes.salidas||0);
     dibujarSemanas(d.semanas);dibujarApartados(d.apartados,d.salidas);dibujarClientes(d.clientes);dibujarCotizaciones(d.cotizaciones);
     $('pnBody').hidden=false;
   }

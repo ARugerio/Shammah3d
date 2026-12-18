@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261218"></script>
-<link rel="stylesheet" href="estilos.css?v=20261218">
+<script src="app.js?v=20261219"></script>
+<link rel="stylesheet" href="estilos.css?v=20261219">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -240,14 +240,11 @@
           <input type="number" id="sMonto" inputmode="decimal" min="0" step="0.01" placeholder="279.00">
         </label>
         <div>
-          <div style="font-weight:600;font-size:15px">De qué apartado sale</div>
-          <div class="seg dos" role="radiogroup" aria-label="Apartado">
-            <input type="radio" name="sAp" id="sAp1" value="Material y refacciones" checked><label for="sAp1">Material y refacciones</label>
-            <input type="radio" name="sAp" id="sAp2" value="Impuestos y redes"><label for="sAp2">Impuestos y redes</label>
-            <input type="radio" name="sAp" id="sAp3" value="Crecimiento"><label for="sAp3">Crecimiento</label>
-            <input type="radio" name="sAp" id="sAp4" value="Libre"><label for="sAp4">Libre</label>
+          <div style="font-weight:600;font-size:15px">Cómo se pagó</div>
+          <div class="seg" role="radiogroup" aria-label="Forma de pago">
+            <input type="radio" name="sMet" id="sMet1" value="Efectivo" checked><label for="sMet1">Efectivo</label>
+            <input type="radio" name="sMet" id="sMet2" value="Transferencia"><label for="sMet2">Transferencia</label>
           </div>
-          <span class="hint" id="sApHint">Filamento, boquillas, placas y repuestos.</span>
         </div>
         <div id="sRubBox" hidden>
           <div style="font-weight:600;font-size:15px">Para qué negocio</div>
@@ -257,14 +254,17 @@
             <input type="radio" name="sRub" id="sRub3" value="Laser"><label for="sRub3">Láser</label>
             <input type="radio" name="sRub" id="sRub4" value="General" checked><label for="sRub4">General</label>
           </div>
-          <span class="hint">General es lo que sirve a todos los negocios (luz, programas).</span>
+          <span class="hint">Si sirve a todos los negocios (luz, programas), deja General.</span>
         </div>
         <div>
-          <div style="font-weight:600;font-size:15px">Cómo se pagó</div>
-          <div class="seg" role="radiogroup" aria-label="Forma de pago">
-            <input type="radio" name="sMet" id="sMet1" value="Efectivo" checked><label for="sMet1">Efectivo</label>
-            <input type="radio" name="sMet" id="sMet2" value="Transferencia"><label for="sMet2">Transferencia</label>
+          <div style="font-weight:600;font-size:15px">De qué apartado sale</div>
+          <div class="seg dos" role="radiogroup" aria-label="Apartado">
+            <input type="radio" name="sAp" id="sAp1" value="Material y refacciones" checked><label for="sAp1">Material y refacciones</label>
+            <input type="radio" name="sAp" id="sAp2" value="Impuestos y redes"><label for="sAp2">Impuestos y redes</label>
+            <input type="radio" name="sAp" id="sAp3" value="Crecimiento"><label for="sAp3">Crecimiento</label>
+            <input type="radio" name="sAp" id="sAp4" value="Libre"><label for="sAp4">Libre</label>
           </div>
+          <span class="hint" id="sApHint">Filamento, boquillas, placas y repuestos.</span>
         </div>
         <button type="button" class="btn-main" id="sGuardar">Registrar salida</button>
       </form>
@@ -329,7 +329,7 @@
 
   <section id="vPan" hidden>
     <div class="pn-top">
-      <div><h1>Resumen</h1><p class="lede">Cómo va el mes: lo que vendiste, lo que cobraste y cuánto llevas para la segunda impresora.</p></div>
+      <div><h1>Resumen</h1><p class="lede">Cómo va el mes: lo que vendiste, lo que cobraste y lo que dejó cada negocio.</p></div>
       <div class="tb-tools"><span id="pnHora"></span><button type="button" class="link" id="pnTabla" aria-pressed="false">Ver como tabla</button><button type="button" class="link" id="pnRef">Actualizar</button></div>
     </div>
     <p class="tb-msg" id="pnMsg" role="status"></p>
@@ -342,21 +342,14 @@
         <p class="sub">La fila 3D incluye también deudas sueltas.</p>
         <p class="dz-linea" id="rbDiezmo" hidden></p>
       </section>
-      <div class="pn-hero">
-        <div class="big"><b id="hRec">$0</b><span id="hMeta"></span></div>
-        <div class="meter" role="progressbar" aria-label="Avance de la meta" aria-valuemin="0" aria-valuemax="100" id="hMeter"><i id="hMeterFill" style="width:0"></i></div>
-        <p id="hTxt"></p>
-      </div>
+      <p class="sub" id="kDelta"></p>
       <dl class="pn-kpis">
-        <div><dt>Vendido este mes (pedidos 3D)</dt><dd><span id="kVend">—</span><span class="delta" id="kDelta"></span></dd></div>
-        <div><dt>Cobrado este mes (pedidos 3D)</dt><dd id="kCob">—</dd></div>
-        <div><dt>Por cobrar (pedidos 3D)</dt><dd id="kPor">—</dd></div>
         <div><dt>Pedidos 3D este mes</dt><dd id="kPed">—</dd></div>
         <div><dt>Salió este mes</dt><dd id="kSal">—</dd></div>
       </dl>
       <div class="pn-crochet">
         <h2>Crochet</h2>
-        <p class="sub">Aparte del taller. Lo que falta cobrar y lo que llevas cobrado (es de tu esposa).</p>
+        <p class="sub">Aparte del taller. Lo que falta cobrar y lo que llevas cobrado.</p>
         <dl class="pn-kpis">
           <div><dt>Por cobrar</dt><dd id="crPor">—</dd></div>
           <div><dt>Cobrado de crochet</dt><dd id="crElla">—</dd></div>
@@ -577,7 +570,7 @@
     var t=Math.round(h*60),hh=Math.floor(t/60),mm=t%60;
     return hh?(mm?hh+' h '+mm+' min':hh+' h'):mm+' min';
   }
-  function money(n){return '$'+n.toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2})}
+  function money(n){var c=Math.round(n*100)%100===0?0:2;return '$'+n.toLocaleString('es-MX',{minimumFractionDigits:c,maximumFractionDigits:c})}
 
   function inputs(){
     var horas=parseTiempo($('tiempo').value),
@@ -1494,10 +1487,10 @@
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261218"></script>
-<script src="salidas.js?v=20261218"></script>
-<script src="ventadirecta.js?v=20261218"></script>
-<script src="resumen.js?v=20261218"></script>
-<script src="diezmo.js?v=20261218"></script>
+<script src="cobranza.js?v=20261219"></script>
+<script src="salidas.js?v=20261219"></script>
+<script src="ventadirecta.js?v=20261219"></script>
+<script src="resumen.js?v=20261219"></script>
+<script src="diezmo.js?v=20261219"></script>
 </body>
 </html>

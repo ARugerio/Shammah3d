@@ -8,7 +8,7 @@
 
   // ---------- Salidas ----------
   var AYUDA_AP={'Material y refacciones':'Filamento, boquillas, placas y repuestos.','Impuestos y redes':'Pagos de impuestos, comisiones y publicidad.',
-                'Crecimiento':'Equipo, herramientas y la segunda impresora.','Libre':'Retiros personales.'};
+                'Crecimiento':'Equipo y herramientas.','Libre':'Retiros personales.'};
   var NOMBRE_RUBRO={'Laser':'Láser'};
   // Si el selector sigue oculto (servidor viejo), no se manda rubro.
   function rubroSel(){var r=$('sRubBox').hidden?null:document.querySelector('input[name=sRub]:checked');return r?r.value:'General'}
