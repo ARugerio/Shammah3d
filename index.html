@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261219"></script>
-<link rel="stylesheet" href="estilos.css?v=20261219">
+<script src="app.js?v=20261220"></script>
+<link rel="stylesheet" href="estilos.css?v=20261220">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -241,9 +241,11 @@
         </label>
         <div>
           <div style="font-weight:600;font-size:15px">Cómo se pagó</div>
-          <div class="seg" role="radiogroup" aria-label="Forma de pago">
+          <div class="seg dos" role="radiogroup" aria-label="Forma de pago">
             <input type="radio" name="sMet" id="sMet1" value="Efectivo" checked><label for="sMet1">Efectivo</label>
             <input type="radio" name="sMet" id="sMet2" value="Transferencia"><label for="sMet2">Transferencia</label>
+            <input type="radio" name="sMet" id="sMet3" value="Tarjeta de débito" hidden><label for="sMet3" hidden>Tarjeta de débito</label>
+            <input type="radio" name="sMet" id="sMet4" value="Tarjeta de crédito" hidden><label for="sMet4" hidden>Tarjeta de crédito</label>
           </div>
         </div>
         <div id="sRubBox" hidden>
@@ -268,6 +270,10 @@
         </div>
         <button type="button" class="btn-main" id="sGuardar">Registrar salida</button>
       </form>
+      <div id="pmBox" hidden>
+        <h2>Pagos a meses</h2>
+        <div class="pm-wrap"><table class="pm-tabla" id="pmTabla"></table></div>
+      </div>
       <h2>Últimas salidas</h2>
       <p class="tb-msg" id="sMes"></p>
       <ul class="sal-lista" id="sLista"></ul>
@@ -876,7 +882,7 @@
 
   // Acciones que crean algo llevan un token: si se repite tras un error de conexion, el servidor no las duplica.
   // El token se conserva mientras la peticion sea identica y falle; al guardarse bien, la siguiente venta estrena uno nuevo.
-  var TOKEN_ACC={pedido:1,ventaDirecta:1,cobrar:1,cargo:1,salida:1},tokPend={};
+  var TOKEN_ACC={pedido:1,ventaDirecta:1,cobrar:1,cargo:1,salida:1,cuotaPagar:1},tokPend={};
   function tokenPara(body){
     var c=Object.assign({},body);delete c.clave;delete c.token;
     var firma=JSON.stringify(c),t=tokPend[body.accion];
@@ -1438,7 +1444,8 @@
   function setCant(n){$('cantidad').value=Math.max(1,n);schedule()}
 
   // Los controles que escriben rubro/Láser solo se muestran cuando el servidor nuevo ya respondió con rubros.
-  function rubrosListos(){
+  function rubrosListos(que){
+    if(que==='metodos'){['sMet3','sMet4'].forEach(function(id){var i=document.getElementById(id);if(i){i.hidden=false;if(i.nextElementSibling)i.nextElementSibling.hidden=false}});return}
     ['dNegLas','cfLas'].forEach(function(id){var i=document.getElementById(id);if(i){i.hidden=false;if(i.nextElementSibling)i.nextElementSibling.hidden=false}});
     var b=document.getElementById('sRubBox');if(b)b.hidden=false;
   }
@@ -1487,10 +1494,10 @@
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261219"></script>
-<script src="salidas.js?v=20261219"></script>
-<script src="ventadirecta.js?v=20261219"></script>
-<script src="resumen.js?v=20261219"></script>
-<script src="diezmo.js?v=20261219"></script>
+<script src="cobranza.js?v=20261220"></script>
+<script src="salidas.js?v=20261220"></script>
+<script src="ventadirecta.js?v=20261220"></script>
+<script src="resumen.js?v=20261220"></script>
+<script src="diezmo.js?v=20261220"></script>
 </body>
 </html>

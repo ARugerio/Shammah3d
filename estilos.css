@@ -520,3 +520,14 @@ body:not([data-auth="1"]) .dz-franja{display:none!important}
 #dzModal .btn.ghost{border-color:var(--line);color:var(--ink)}
 #dzModal .btn.ghost:hover:not(:disabled){background:rgba(23,19,31,.06)}
 dialog:not([open]){display:none}
+
+.pm-wrap{overflow-x:auto}
+.pm-tabla{width:100%;border-collapse:collapse;font-size:14px}
+.pm-tabla th{color:var(--muted);font-size:13px;font-weight:600;text-align:left;border-bottom:1px solid var(--ink);padding:4px 6px}
+.pm-tabla td{padding:8px 6px}
+.pm-tabla .n{text-align:right;font-variant-numeric:tabular-nums}
+.pm-tabla tr.acc td{border-bottom:1px solid var(--line);padding:0 6px 12px;display:table-cell}
+.pm-tabla tr.acc button{margin:0 8px 6px 0;min-height:44px}
+.pm-ok{font-weight:700}
+.pm-aviso{color:var(--muted)}
+@media(max-width:480px){.pm-tabla{font-size:11px}.pm-tabla th{font-size:10px}.pm-tabla th,.pm-tabla td{padding:6px 2px}.pm-tabla td.n{white-space:nowrap}}

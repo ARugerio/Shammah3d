@@ -34,6 +34,71 @@
       .then(function(){btn.disabled=false;btn.textContent='Registrar salida'});
   }
 
+  // ---------- Pagos a meses ----------
+  var pmOcupado=false;
+  function pmEstado(ocupado){pmOcupado=ocupado;document.querySelectorAll('#pmTabla button').forEach(function(b){b.disabled=ocupado})}
+  function pmError(d){
+    var e=d&&d.error;
+    if(e==='clave'){dropClave();setAuth(false);return}
+    toast(e==='terminado'?'Este plan ya está pagado':e==='sin_plan'?'No se encontró ese plan':e==='sin_cuotas'?'No hay cuotas del taller que deshacer':
+      e==='sin_hoja'?'Falta la hoja de pagos a meses':e==='en_proceso'?'Se está guardando. Espera unos segundos y revisa antes de repetir.':
+      e==='bloqueado'?'Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.':'No se pudo guardar. Inténtalo de nuevo.');
+  }
+  function pmAccion(body,msg){
+    if(pmOcupado)return;
+    var clave=getClave();if(!clave)return;
+    pmEstado(true);
+    api(Object.assign({clave:clave},body)).then(function(d){
+      if(!S.auth())return;
+      if(d&&d.exito){keepClave(clave);toast(msg(d));cargarSalidas()}
+      else pmError(d);
+    }).catch(function(){toast('No se pudo guardar. Revisa tu conexión.')})
+      .then(function(){pmEstado(false)});
+  }
+  function cargarPagos(){
+    var box=$('pmBox'),clave=getClave();if(!clave)return;
+    api({accion:'pagosMeses',clave:clave}).then(function(d){
+      if(!S.auth())return;
+      if(!(d&&d.exito&&Array.isArray(d.planes))){
+        box.hidden=true;
+        if(d&&d.error==='clave'){dropClave();setAuth(false)}
+        return;
+      }
+      var t=$('pmTabla');t.textContent='';
+      if(!d.planes.length){box.hidden=true;return}
+      var h=document.createElement('tr');
+      ['Compra','Total','Cuota','Pagadas','Saldo','Interés'].forEach(function(x,i){h.appendChild(celda('th',i?'n':'',x))});
+      t.appendChild(h);
+      d.planes.forEach(function(p){
+        var fin=p.estado==='Terminado'||!(p.siguiente>0),r=document.createElement('tr');
+        r.appendChild(celda('td','',p.nombre));
+        r.appendChild(celda('td','n',money(p.total)));
+        r.appendChild(celda('td','n',fin?'—':money(p.cuota)));
+        r.appendChild(celda('td','n',p.pagadas+' de '+p.cuotas));
+        r.appendChild(celda('td','n',money(p.saldo)));
+        r.appendChild(celda('td','n','0%'));
+        t.appendChild(r);
+        var a=document.createElement('tr');a.className='acc';
+        var c=document.createElement('td');c.colSpan=6;
+        if(p.ilegible){c.appendChild(celda('span','pm-aviso','Revisa este plan en la hoja'))}
+        else{
+          if(fin)c.appendChild(celda('span','pm-ok','Pagado'));
+          else c.appendChild(boton('Registrar cuota de este mes','',function(){
+            if(!confirm('Registrar la cuota '+p.siguiente+' de '+p.cuotas+' por '+money(p.cuota)+'?'))return;
+            pmAccion({accion:'cuotaPagar',folio:p.folio,cuota:p.siguiente},function(x){return 'Cuota registrada: '+(x.concepto||x.cuota)});
+          }));
+          c.appendChild(boton('Deshacer última cuota','danger',function(){
+            if(!confirm('¿Deshacer la última cuota de '+p.nombre+'?\nLa salida se anula y se regresa el dinero a su apartado.'))return;
+            pmAccion({accion:'cuotaDeshacer',folio:p.folio},function(){return 'Cuota deshecha'});
+          }));
+        }
+        a.appendChild(c);t.appendChild(a);
+      });
+      pmEstado(pmOcupado);
+      box.hidden=false;
+    }).catch(function(){});
+  }
+
   function cargarSalidas(){
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
     var clave=getClave();if(!clave)return;
@@ -42,6 +107,8 @@
       if(d&&d.exito){
         keepClave(clave);
         if(d.rubros&&S.rubrosListos)S.rubrosListos();
+        if(d.metodos&&S.rubrosListos)S.rubrosListos('metodos');
+        cargarPagos();
         $('sMes').textContent=d.mes>0?'Este mes han salido '+money(d.mes)+'.':'Este mes no ha salido dinero.';
         var ul=$('sLista');ul.textContent='';
         if(!d.salidas.length){var e=celda('li','empty','Todavía no hay salidas registradas.');e.style.borderBottom='0';ul.appendChild(e);return}
