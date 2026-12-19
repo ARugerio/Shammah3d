@@ -274,15 +274,23 @@ body:not([data-v="cot"]) .bar{display:none!important}
 
 :root{--c-costos:#2A78D6;--c-imp:#EDA100;--c-crec:#1BAF7A;--c-recu:#6250D6;--c-libre:#D12C6B;--gris:#C9C2D1;--pink-pista:#F3D3E1}
 .pn-top{display:flex;justify-content:space-between;align-items:baseline;gap:16px;flex-wrap:wrap}
-.pn-kpis{display:flex;flex-wrap:wrap;gap:16px 56px;margin:30px 0 36px;padding:0}
-.pn-kpis dt{color:var(--muted);font-size:14px}
-.pn-kpis dd{margin:2px 0 0;font:700 28px/1.15 'Schibsted Grotesk',sans-serif;letter-spacing:-.02em}
+.pn-cifras{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;margin:26px 0 16px;padding:0}
+@media(min-width:760px){.pn-cifras{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 40px;max-width:900px}}
+.pn-cifras div{min-width:0}
+.pn-cifras dt{color:var(--muted);font-size:14px}
+.pn-cifras dd,.pn-cifras dd.delta{margin:2px 0 0;font:700 28px/1.15 'Schibsted Grotesk',sans-serif;letter-spacing:-.02em;white-space:nowrap}
+@media(max-width:480px){.pn-cifras dd,.pn-cifras dd.delta{font-size:24px}}
 .delta{display:block;font:600 13px 'Schibsted Grotesk',sans-serif;letter-spacing:0;margin-top:2px}
 .delta.up{color:#006300}.delta.down{color:var(--error)}.delta.eq{color:var(--muted)}
-.pn-grid{display:grid;gap:44px 56px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:1100px){.pn-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}}
-.pn-grid h2{font:700 18px/1.2 'Schibsted Grotesk',sans-serif;margin:0 0 4px}
-.pn-grid .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.pn-mas{margin-top:36px;max-width:900px}
+.pn-mas h2{font:700 18px/1.2 'Schibsted Grotesk',sans-serif;margin:0 0 6px}
+.pn-det{border-bottom:1px solid var(--line)}
+.pn-det summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pn-det summary::-webkit-details-marker{display:none}
+.pn-det summary::after{content:'+';font-size:22px;line-height:1;color:var(--muted)}
+.pn-det[open] summary::after{content:'\2212'}
+.pn-det .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+.pn-det[open]{padding-bottom:20px}
 .vtab{display:none}
 body.tabla .viz{display:none}
 body.tabla .vtab{display:block}
@@ -496,14 +504,12 @@ h1{font-size:clamp(34px,4.6vw,50px)}
 .cob-hist .cob-partidas{margin:4px 0 0;padding:0 0 0 12px;display:block;font-size:13px;opacity:.85}
 .cob-hist .cob-partidas li{display:block;padding:1px 0;border:0}
 
-.pn-rub{margin:26px 0 8px;max-width:760px}
+.pn-rub{margin:26px 0 8px;max-width:900px}
 .pn-rub h2{font:700 18px/1.2 'Schibsted Grotesk',sans-serif;margin:0 0 4px}
-.pn-rub .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
-.leg.rub li{grid-template-columns:14px minmax(0,1fr) 76px 76px 86px}
+.pn-rub .sub{color:var(--muted);font-size:14px;margin:8px 0 0}
 .leg.rub li.tot{font-weight:700;border-top:2px solid var(--line)}
-.leg.rub.gas li{grid-template-columns:14px minmax(0,1fr) 74px 74px 82px 74px 78px;gap:8px}
-@media(max-width:480px){.leg.rub.gas li{grid-template-columns:10px minmax(0,1fr) 56px 56px 56px 58px;gap:5px;font-size:12px}.leg.rub.gas li>:nth-child(5){display:none}}
-@media(max-width:480px){.leg.rub li{grid-template-columns:12px minmax(0,1fr) 62px 62px 68px;gap:6px;font-size:14px}}
+.leg.rub.gas li{grid-template-columns:14px minmax(0,1fr) 92px 92px 92px;gap:8px}
+@media(max-width:480px){.leg.rub.gas li{grid-template-columns:10px minmax(0,1fr) 62px 62px 68px;gap:5px;font-size:13px}}
 .seg.fila{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 @media(max-width:480px){.seg.fila label{padding:9px 10px}}
 
@@ -512,7 +518,8 @@ h1{font-size:clamp(34px,4.6vw,50px)}
 .dz-franja button{border:0;border-radius:8px;background:var(--pink);color:#fff;font-weight:700;padding:8px 14px;cursor:pointer}
 .dz-franja button:disabled{opacity:.6;cursor:not-allowed}
 body:not([data-auth="1"]) .dz-franja{display:none!important}
-.dz-linea{margin-top:10px;font-weight:600;color:var(--ink-2)}
+.dz-linea{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:0 0 8px;padding:10px 14px;background:var(--pink-pista);border-radius:var(--radius);font-weight:600;color:var(--ink)}
+.dz-linea b{white-space:nowrap}
 #dzModal{border:0;border-radius:14px;padding:22px;width:min(92vw,420px);max-width:92vw;background:var(--paper);color:var(--ink);box-shadow:0 12px 48px rgba(23,19,31,.35)}
 #dzModal::backdrop{background:rgba(23,19,31,.55)}
 #dzModal h2{font:700 20px/1.2 'Schibsted Grotesk',sans-serif;margin:0 0 8px}
