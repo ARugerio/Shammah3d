@@ -343,7 +343,7 @@ body[data-auth="1"] #vLogin{display:none}
 .seg.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
 .leg li{grid-template-columns:14px minmax(0,1fr) 76px 76px 86px}
 .leg li.h{color:var(--muted);font-size:13px;border-bottom:1px solid var(--ink);padding:4px 0}
-.leg .n{text-align:right;font-variant-numeric:tabular-nums}
+.leg .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .leg .n.q{font-weight:700}
 .leg .n.s{color:var(--ink-2)}
 @media(max-width:559px){.leg li{grid-template-columns:14px minmax(0,1fr) 58px 58px 66px;gap:8px;font-size:13px}}
@@ -501,8 +501,8 @@ h1{font-size:clamp(34px,4.6vw,50px)}
 .pn-rub .sub{color:var(--muted);font-size:14px;margin:0 0 12px}
 .leg.rub li{grid-template-columns:14px minmax(0,1fr) 76px 76px 86px}
 .leg.rub li.tot{font-weight:700;border-top:2px solid var(--line)}
-.leg.rub.gas li{grid-template-columns:14px minmax(0,1fr) 62px 62px 68px 62px 68px;gap:8px}
-@media(max-width:480px){.leg.rub.gas li{grid-template-columns:10px minmax(0,1fr) 48px 48px 54px 48px 54px;gap:4px;font-size:12px}}
+.leg.rub.gas li{grid-template-columns:14px minmax(0,1fr) 74px 74px 82px 74px 78px;gap:8px}
+@media(max-width:480px){.leg.rub.gas li{grid-template-columns:10px minmax(0,1fr) 56px 56px 56px 58px;gap:5px;font-size:12px}.leg.rub.gas li>:nth-child(5){display:none}}
 @media(max-width:480px){.leg.rub li{grid-template-columns:12px minmax(0,1fr) 62px 62px 68px;gap:6px;font-size:14px}}
 .seg.fila{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 @media(max-width:480px){.seg.fila label{padding:9px 10px}}

@@ -71,6 +71,7 @@
   }
 
   function moneyS(n){return(n<0?'-':'')+money(Math.abs(n))}
+  function moneyS0(n){return(n<0?'-':'')+money0(Math.abs(n))}
   var SEGS=[['costos','Material y refacciones','var(--c-costos)','#fff'],['impuestosRedes','Impuestos y redes','var(--c-imp)','#0b0b0b'],
             ['crecimiento','Crecimiento','var(--c-crec)','#fff'],['libre','Libre','var(--c-libre)','#fff']];
   function dibujarApartados(a,sal){
@@ -93,7 +94,7 @@
       bar.appendChild(seg);
       var li=document.createElement('li'),i=document.createElement('i');i.style.background=g[2];
       li.appendChild(i);li.appendChild(celda('span','',g[1]));
-      li.appendChild(celda('span','n',money(v)));li.appendChild(celda('span','n s',sv?money(sv):'—'));li.appendChild(celda('span','n q',moneyS(queda)));
+      li.appendChild(celda('span','n',money0(v)));li.appendChild(celda('span','n s',sv?money0(sv):'—'));li.appendChild(celda('span','n q',moneyS0(queda)));
       ul.appendChild(li);
       filas.push([g[1],money(v),money(sv),moneyS(queda)]);
     });
@@ -137,7 +138,7 @@
     var bar=document.createElement('div');bar.className='stack';bar.setAttribute('role','img');bar.setAttribute('aria-label','Proporción de lo vendido por negocio');
     var conGasto=!!(r.total&&r.total.gastado!==undefined&&r.total.gastado!==null);
     var ul=document.createElement('ul');ul.className='leg rub'+(conGasto?' gas':'');
-    function dejaTxt(n){return moneyS(n)}
+    function dejaTxt(n){return moneyS0(n)}
     function celdaDeja(n){var c=celda('span','n'+(n<0?' delta down':''),dejaTxt(n));return c}
     var cab=document.createElement('li');cab.className='h';
     cab.appendChild(celda('span',''));cab.appendChild(celda('span','','Negocio'));
@@ -156,9 +157,9 @@
       }
       var li=document.createElement('li'),i=document.createElement('i');i.style.background=g[2];
       li.appendChild(i);li.appendChild(celda('span','',g[1]));
-      li.appendChild(celda('span','n',money(vend)));li.appendChild(celda('span','n',money(cob)));li.appendChild(celda('span','n',money(por)));
+      li.appendChild(celda('span','n',money0(vend)));li.appendChild(celda('span','n',money0(cob)));li.appendChild(celda('span','n',money0(por)));
       var fila=[g[1],money(vend),money(cob),money(por)];
-      if(conGasto){li.appendChild(celda('span','n',money(gas)));li.appendChild(celdaDeja(deja));fila.push(money(gas),moneyS(deja))}
+      if(conGasto){li.appendChild(celda('span','n',money0(gas)));li.appendChild(celdaDeja(deja));fila.push(money(gas),moneyS(deja))}
       ul.appendChild(li);
       filas.push(fila);
     });
@@ -169,7 +170,7 @@
         var ls=document.createElement('li');
         ls.appendChild(celda('span',''));ls.appendChild(celda('span','','Sin rubro'));
         ['—','—','—'].forEach(function(t){ls.appendChild(celda('span','n',t))});
-        ls.appendChild(celda('span','n',money(sg)));ls.appendChild(celda('span','n','—'));
+        ls.appendChild(celda('span','n',money0(sg)));ls.appendChild(celda('span','n','—'));
         ul.appendChild(ls);
         filas.push(['Sin rubro','—','—','—',money(sg),'—']);
       }
@@ -177,9 +178,9 @@
     }
     var lt=document.createElement('li');lt.className='tot';
     lt.appendChild(celda('span',''));lt.appendChild(celda('span','','Gran total'));
-    lt.appendChild(celda('span','n',money(gv)));lt.appendChild(celda('span','n',money(gc)));lt.appendChild(celda('span','n',money(gp)));
+    lt.appendChild(celda('span','n',money0(gv)));lt.appendChild(celda('span','n',money0(gc)));lt.appendChild(celda('span','n',money0(gp)));
     var ft=['Gran total',money(gv),money(gc),money(gp)];
-    if(conGasto){lt.appendChild(celda('span','n',money(gg)));lt.appendChild(celdaDeja(gd));ft.push(money(gg),moneyS(gd))}
+    if(conGasto){lt.appendChild(celda('span','n',money0(gg)));lt.appendChild(celdaDeja(gd));ft.push(money(gg),moneyS(gd))}
     ul.appendChild(lt);
     filas.push(ft);
     if(tot>0)host.appendChild(bar);
