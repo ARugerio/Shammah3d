@@ -61,14 +61,14 @@
     var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Ventas por semana, últimas '+sem.length+' semanas. '+lecturaSemanas(sem)});
     for(var v=0;v<=top;v+=step){
       var y=T+ph-ph*v/top;
-      svg.appendChild(sv('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:v===0?'#C3BDCC':'#E3DFEA','stroke-width':1}));
+      svg.appendChild(sv('line',{x1:L,x2:W-R,y1:y,y2:y,'class':v===0?'z':'g','stroke-width':1}));
       svg.appendChild(sv('text',{x:L-6,y:y+4,'text-anchor':'end'},compact(v)));
     }
     var n=sem.length,slot=pw/n,bw=Math.max(10,Math.min(26,slot*.58)),maxI=0,corto=slot<56;
     sem.forEach(function(x,i){if(x.total>sem[maxI].total)maxI=i});
     sem.forEach(function(x,i){
       var cx=L+slot*i+slot/2,h=ph*x.total/top,actual=i===n-1;
-      if(x.total>0)svg.appendChild(sv('path',{d:barPath(cx-bw/2,T+ph-h,bw,Math.max(h,2),4),fill:actual?'#D12C6B':'#C9C2D1'}));
+      if(x.total>0)svg.appendChild(sv('path',{d:barPath(cx-bw/2,T+ph-h,bw,Math.max(h,2),4),class:actual?'b cur':'b'}));
       if(x.total>0&&(actual||i===maxI)){
         var et=corto?'$'+compact(Math.round(x.total)):money0(x.total),mw=et.length*7.4/2,lx=Math.max(L+mw-4,Math.min(W-mw-2,cx));
         svg.appendChild(sv('text',{x:lx,y:T+ph-h-6,'text-anchor':'middle',class:'v'},et));

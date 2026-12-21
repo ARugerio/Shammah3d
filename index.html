@@ -10,8 +10,9 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261225"></script>
-<link rel="stylesheet" href="estilos.css?v=20261225">
+<script>try{if(localStorage.getItem('shammah_tema')==='oscuro')document.documentElement.dataset.tema='oscuro'}catch(e){}</script>
+<script src="app.js?v=20261226"></script>
+<link rel="stylesheet" href="estilos.css?v=20261226">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -30,7 +31,10 @@
   <div class="dz-franja" id="dzFranja" hidden><span id="dzFranjaTxt"></span><button type="button" id="dzFranjaBtn">Ya lo aparté</button></div>
   <div class="top">
     <div class="brand">SHAMMAH <span>CREA 3D</span></div>
-    <button type="button" class="link" id="authBtn">Entrar</button>
+    <div class="top-r">
+      <button type="button" class="tema-btn" id="temaBtn" aria-pressed="false"><span class="tm-pista" aria-hidden="true"><i></i></span><span class="tm-txt" id="temaTxt">Modo oscuro</span></button>
+      <button type="button" class="link" id="authBtn">Entrar</button>
+    </div>
   </div>
 
   <section id="vLogin">
@@ -1476,12 +1480,23 @@
   window.addEventListener('resize',fitPrice);
 })();
 </script>
+<script>(function(){
+  var b=document.getElementById('temaBtn'),t=document.getElementById('temaTxt'),h=document.documentElement;
+  function pintar(){var o=h.dataset.tema==='oscuro';b.setAttribute('aria-pressed',o?'true':'false');t.textContent=o?'Modo claro':'Modo oscuro'}
+  b.addEventListener('click',function(){
+    var o=h.dataset.tema!=='oscuro';
+    if(o)h.dataset.tema='oscuro';else delete h.dataset.tema;
+    try{localStorage.setItem('shammah_tema',o?'oscuro':'claro')}catch(e){}
+    pintar();
+  });
+  pintar();
+})();</script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261225"></script>
-<script src="salidas.js?v=20261225"></script>
-<script src="ventadirecta.js?v=20261225"></script>
-<script src="resumen.js?v=20261225"></script>
-<script src="diezmo.js?v=20261225"></script>
+<script src="cobranza.js?v=20261226"></script>
+<script src="salidas.js?v=20261226"></script>
+<script src="ventadirecta.js?v=20261226"></script>
+<script src="resumen.js?v=20261226"></script>
+<script src="diezmo.js?v=20261226"></script>
 </body>
 </html>
