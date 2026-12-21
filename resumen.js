@@ -1,4 +1,4 @@
-/* Pestana Resumen: como va el mes, la meta y las graficas (movida de index.html sin cambios de logica).
+/* Pestana Resumen: como va el mes y las graficas (movida de index.html sin cambios de logica).
    Usa las ayudas compartidas de la pagina por medio de window.SHAMMAH. */
 (function(){
   var S=window.SHAMMAH;

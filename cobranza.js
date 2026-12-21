@@ -12,7 +12,7 @@
   function cobError(d){
     if(d&&d.error==='clave'){dropClave();setAuth(false)}
     else if(d&&d.error==='sin_hoja')toast('Falta una pestaña en la hoja (Cobranza o Abonos). Corre prepararHojas.');
-    else if(d&&d.error==='parcial'){toast('Solo se alcanzó a aplicar '+money(d.aplicado||0)+' del pago. Revisa la cuenta antes de repetirlo.');cargarCobranza()}
+    else if(d&&d.error==='anulacion_incompleta'){toast('No se pudo anular todo el pago; una parte ya se regresó. Vuelve a anularlo, es seguro repetirlo.');cargarCobranza()}
     else if(d&&d.error==='pagado')toast('Ese pedido ya tiene pagos. Anula primero el pago.');
     else if(d&&d.error==='interno'){toast('Google falló a la mitad; no se guardó nada. Intenta de nuevo.');cargarCobranza()}
     else if(d&&d.error==='sin_deuda')toast('Esa persona no tiene nada que pagar.');
