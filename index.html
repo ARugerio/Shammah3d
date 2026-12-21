@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="app.js?v=20261223"></script>
-<link rel="stylesheet" href="estilos.css?v=20261223">
+<script src="app.js?v=20261225"></script>
+<link rel="stylesheet" href="estilos.css?v=20261225">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -340,28 +340,24 @@
     </div>
     <p class="tb-msg" id="pnMsg" role="status"></p>
     <div id="pnBody" hidden>
-      <dl class="pn-cifras" id="pnCifras">
-        <div><dt>Cobrado</dt><dd id="cCob">—</dd></div>
-        <div><dt>Gastado</dt><dd id="cGas">—</dd></div>
-        <div><dt>Deja</dt><dd id="cDeja">—</dd></div>
-        <div><dt>Por cobrar</dt><dd id="cPor">—</dd></div>
-      </dl>
-      <p class="dz-linea" id="rbDiezmo" hidden></p>
-      <section class="pn-rub" id="pnRub" hidden>
-        <h2>Qué negocio deja más</h2>
-        <div class="viz" id="gRub"></div>
-        <div class="vtab" id="tRub"></div>
-        <p class="sub">3D incluye deudas sueltas.</p>
-      </section>
-      <p class="sub" id="kDelta"></p>
+      <div class="pn-izq">
+        <dl class="pn-cifras" id="pnCifras">
+          <div><dt>Cobrado</dt><dd id="cCob">—</dd></div>
+          <div><dt>Gastado</dt><dd id="cGas">—</dd></div>
+          <div><dt>Deja</dt><dd id="cDeja">—</dd></div>
+          <div><dt>Por cobrar</dt><dd id="cPor">—</dd></div>
+        </dl>
+        <p class="dz-linea" id="rbDiezmo" hidden></p>
+        <section class="pn-rub" id="pnRub" hidden>
+          <h2>Qué negocio deja más</h2>
+          <div class="viz" id="gRub"></div>
+          <div class="vtab" id="tRub"></div>
+          <p class="sub">3D incluye deudas sueltas.</p>
+        </section>
+        <p class="sub" id="kDelta"></p>
+      </div>
       <div class="pn-mas">
         <h2>Más detalle</h2>
-        <details class="pn-det">
-          <summary>Ventas por semana</summary>
-          <p class="sub">Las últimas 8 semanas. La semana actual va en rosa.</p>
-          <div class="viz col" id="gSem"></div>
-          <div class="vtab" id="tSem"></div>
-        </details>
         <details class="pn-det">
           <summary>A dónde se va cada venta</summary>
           <p class="sub">Lo vendido hasta hoy, repartido con tus reglas.</p>
@@ -369,16 +365,10 @@
           <div class="vtab" id="tAp"></div>
         </details>
         <details class="pn-det">
-          <summary>Clientes que más compran</summary>
-          <p class="sub">Por total vendido, sin contar pedidos descartados.</p>
-          <div class="viz hbars" id="gCli"></div>
-          <div class="vtab" id="tCli"></div>
-        </details>
-        <details class="pn-det">
-          <summary>Cotizaciones</summary>
-          <p class="sub">Cuántas hiciste y en qué quedaron.</p>
-          <div class="viz hbars" id="gCot"></div>
-          <div class="vtab" id="tCot"></div>
+          <summary>Ventas por semana</summary>
+          <p class="sub">Las últimas 8 semanas. La semana actual va en rosa y aún no termina.</p>
+          <div class="viz col" id="gSem"></div>
+          <div class="vtab" id="tSem"></div>
         </details>
       </div>
     </div>
@@ -1488,10 +1478,10 @@
 </script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261223"></script>
-<script src="salidas.js?v=20261223"></script>
-<script src="ventadirecta.js?v=20261223"></script>
-<script src="resumen.js?v=20261223"></script>
-<script src="diezmo.js?v=20261223"></script>
+<script src="cobranza.js?v=20261225"></script>
+<script src="salidas.js?v=20261225"></script>
+<script src="ventadirecta.js?v=20261225"></script>
+<script src="resumen.js?v=20261225"></script>
+<script src="diezmo.js?v=20261225"></script>
 </body>
 </html>

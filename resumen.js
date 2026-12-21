@@ -44,89 +44,87 @@
 
   function barPath(x,y,w,h,r){r=Math.min(r,w/2,h);return'M'+x+','+(y+h)+'V'+(y+r)+'Q'+x+','+y+' '+(x+r)+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+'V'+(y+h)+'Z'}
 
+  var semUlt=null,semAncho=0;
+  function lecturaSemanas(sem){
+    var act=sem.length?sem[sem.length-1].total:0,prev=sem.length>1?sem[sem.length-2].total:0;
+    if(!act&&!prev)return'Todavía no hay ventas en estas semanas.';
+    if(!prev)return'Esta semana llevas '+money0(act)+'.';
+    return'Esta semana llevas '+money0(act)+'; la semana pasada fueron '+money0(prev)+'.';
+  }
   function dibujarSemanas(sem){
+    semUlt=sem;
     var host=$('gSem');host.textContent='';
-    var W=640,H=250,L=46,R=8,T=18,B=34,pw=W-L-R,ph=H-T-B;
+    semAncho=host.clientWidth;
+    var W=Math.max(300,Math.round(semAncho||360)),H=Math.round(Math.max(190,Math.min(250,W*.46))),L=36,R=6,T=22,B=30,pw=W-L-R,ph=H-T-B;
+    host.appendChild(celda('p','lectura',lecturaSemanas(sem)));
     var max=Math.max.apply(null,sem.map(function(x){return x.total}).concat([1])),step=niceStep(max),top=Math.ceil(max/step)*step;
-    var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Ventas por semana, últimas 8 semanas'});
+    var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Ventas por semana, últimas '+sem.length+' semanas. '+lecturaSemanas(sem)});
     for(var v=0;v<=top;v+=step){
       var y=T+ph-ph*v/top;
       svg.appendChild(sv('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:v===0?'#C3BDCC':'#E3DFEA','stroke-width':1}));
-      svg.appendChild(sv('text',{x:L-8,y:y+4,'text-anchor':'end'},compact(v)));
+      svg.appendChild(sv('text',{x:L-6,y:y+4,'text-anchor':'end'},compact(v)));
     }
-    var slot=pw/sem.length,bw=Math.min(24,slot*.55),maxI=0;
+    var n=sem.length,slot=pw/n,bw=Math.max(10,Math.min(26,slot*.58)),maxI=0,corto=slot<56;
     sem.forEach(function(x,i){if(x.total>sem[maxI].total)maxI=i});
     sem.forEach(function(x,i){
-      var cx=L+slot*i+slot/2,h=ph*x.total/top,actual=i===sem.length-1;
-      if(x.total>0)svg.appendChild(sv('path',{d:barPath(cx-bw/2,T+ph-h,bw,h,4),fill:actual?'#D12C6B':'#C9C2D1'}));
-      if(x.total>0&&(actual||i===maxI))svg.appendChild(sv('text',{x:cx,y:T+ph-h-6,'text-anchor':'middle',class:'v'},money0(x.total)));
-      svg.appendChild(sv('text',{x:cx,y:H-12,'text-anchor':'middle'},diaMes(x.inicio)));
-      var hit=sv('rect',{x:L+slot*i,y:T,width:slot,height:ph+B,class:'hit',tabindex:0,role:'img',
-        'aria-label':'Semana del '+diaMes(x.inicio)+': '+money(x.total)+', '+x.pedidos+(x.pedidos===1?' pedido':' pedidos'),
-        'data-tip':'Semana del '+diaMes(x.inicio)+'|'+money(x.total)+' · '+x.pedidos+(x.pedidos===1?' pedido':' pedidos')});
-      svg.appendChild(hit);
+      var cx=L+slot*i+slot/2,h=ph*x.total/top,actual=i===n-1;
+      if(x.total>0)svg.appendChild(sv('path',{d:barPath(cx-bw/2,T+ph-h,bw,Math.max(h,2),4),fill:actual?'#D12C6B':'#C9C2D1'}));
+      if(x.total>0&&(actual||i===maxI)){
+        var et=corto?'$'+compact(Math.round(x.total)):money0(x.total),mw=et.length*7.4/2,lx=Math.max(L+mw-4,Math.min(W-mw-2,cx));
+        svg.appendChild(sv('text',{x:lx,y:T+ph-h-6,'text-anchor':'middle',class:'v'},et));
+      }
+      if(!corto||(n-1-i)%2===0)svg.appendChild(sv('text',{x:cx,y:H-9,'text-anchor':'middle',class:actual?'cur':''},diaMes(x.inicio)));
+      svg.appendChild(sv('rect',{x:L+slot*i,y:T-6,width:slot,height:ph+B+6,class:'hit',tabindex:0,role:'img',
+        'aria-label':'Semana del '+diaMes(x.inicio)+(actual?' (en curso)':'')+': '+money(x.total)+', '+x.pedidos+(x.pedidos===1?' pedido':' pedidos'),
+        'data-tip':'Semana del '+diaMes(x.inicio)+(actual?' (en curso)':'')+'|'+money(x.total)+' · '+x.pedidos+(x.pedidos===1?' pedido':' pedidos')}));
     });
     host.appendChild(svg);
     tabla($('tSem'),['Semana del','Vendido','Pedidos'],sem.map(function(x){return[diaMes(x.inicio),money(x.total),String(x.pedidos)]}));
   }
+  if(window.ResizeObserver)new ResizeObserver(function(){var h=$('gSem');if(semUlt&&Math.abs(h.clientWidth-semAncho)>2)dibujarSemanas(semUlt)}).observe($('gSem'));
 
   function moneyS(n){return(n<0?'-':'')+money(Math.abs(n))}
   function moneyS0(n){return(n<0?'-':'')+money0(Math.abs(n))}
   var SEGS=[['costos','Material y refacciones','var(--c-costos)','#fff'],['impuestosRedes','Impuestos y redes','var(--c-imp)','#0b0b0b'],
             ['crecimiento','Crecimiento','var(--c-crec)','#fff'],['libre','Libre','var(--c-libre)','#fff']];
   function dibujarApartados(a,sal){
-    var host=$('gAp');host.textContent='';
+    var host=$('gAp');host.textContent='';sal=sal||{};
     var tot=SEGS.reduce(function(s,g){return s+a[g[0]]},0);
     if(tot<=0){host.appendChild(celda('p','empty','Todavía no hay ventas que repartir.'));tabla($('tAp'),['Apartado','Entró','Salió','Queda'],[]);return}
-    var bar=document.createElement('div');bar.className='stack';bar.setAttribute('role','img');bar.setAttribute('aria-label','Reparto de lo vendido');
-    var ul=document.createElement('ul');ul.className='leg';
-    var cab=document.createElement('li');cab.className='h';
-    cab.appendChild(celda('span',''));cab.appendChild(celda('span','','Apartado'));
-    ['Entró','Salió','Queda'].forEach(function(t){cab.appendChild(celda('span','n',t))});
-    ul.appendChild(cab);
-    var filas=[];
+    var filas=[],neg=[],quedaTot=0;
+    SEGS.forEach(function(g){var q=a[g[0]]-(sal[g[0]]||0);quedaTot+=q;if(q<0)neg.push(g[1])});
+    host.appendChild(celda('p','lectura',neg.length?'Ojo: '+neg.join(', ')+(neg.length===1?' va':' van')+' en negativo.':'Te quedan '+money0(quedaTot)+' de '+money0(tot)+' que entraron.'));
+    var cont=document.createElement('div');cont.className='aps';cont.setAttribute('role','group');cont.setAttribute('aria-label','Por apartado: cuánto entró, cuánto salió y cuánto queda');
     SEGS.forEach(function(g){
-      var v=a[g[0]],sv=sal[g[0]]||0,queda=v-sv,pct=v/tot*100,txt=Math.round(pct)+'%';
-      var seg=document.createElement('b');seg.style.flex=Math.max(v,tot*.004)+' 1 0';seg.style.background=g[2];seg.style.color=g[3];
-      seg.tabIndex=0;seg.setAttribute('data-tip',g[1]+'|Entró '+money(v)+' ('+txt+') · Salió '+money(sv)+' · Queda '+moneyS(queda));
-      seg.setAttribute('aria-label',g[1]+': entró '+money(v)+', salió '+money(sv)+', queda '+moneyS(queda));
-      if(pct>=11)seg.textContent=txt;
-      bar.appendChild(seg);
-      var li=document.createElement('li'),i=document.createElement('i');i.style.background=g[2];
-      li.appendChild(i);li.appendChild(celda('span','',g[1]));
-      li.appendChild(celda('span','n',money0(v)));li.appendChild(celda('span','n s',sv?money0(sv):'—'));li.appendChild(celda('span','n q',moneyS0(queda)));
-      ul.appendChild(li);
-      filas.push([g[1],money(v),money(sv),moneyS(queda)]);
+      var v=a[g[0]],s=sal[g[0]]||0,queda=v-s,pct=Math.round(v/tot*100),mal=queda<0,esc=Math.max(0,s-v),base=Math.max(v,s);
+      var fila=document.createElement('div');fila.className='ap'+(mal?' mal':'');fila.style.setProperty('--c',g[2]);
+      fila.tabIndex=0;fila.setAttribute('role','img');
+      fila.setAttribute('data-tip',g[1]+'|Entró '+money(v)+' ('+pct+'% del total) · Salió '+money(s)+' · Queda '+moneyS(queda));
+      fila.setAttribute('aria-label',g[1]+': entró '+money(v)+', salió '+money(s)+', queda '+moneyS(queda)+(mal?'. Se pasó de lo que entró.':''));
+      var cab=document.createElement('div');cab.className='ap-cab';
+      var i=document.createElement('i');cab.appendChild(i);cab.appendChild(celda('span','ap-n',g[1]));
+      cab.appendChild(celda('span','ap-q',(mal?'Queda ':'Queda ')+moneyS0(queda)));
+      fila.appendChild(cab);
+      var pista=document.createElement('div');pista.className='ap-bar';pista.setAttribute('aria-hidden','true');
+      if(base>0){
+        var dentro=Math.min(s,v);
+        if(dentro>0){var d1=document.createElement('span');d1.className='sal';d1.style.flex=dentro+' 0 0';pista.appendChild(d1)}
+        if(queda>0){var d2=document.createElement('span');d2.className='qda';d2.style.flex=queda+' 0 0';pista.appendChild(d2)}
+        if(esc>0){var d3=document.createElement('span');d3.className='exc';d3.style.flex=esc+' 0 0';pista.appendChild(d3)}
+      }
+      fila.appendChild(pista);
+      fila.appendChild(celda('div','ap-pie','Entró '+money0(v)+' · Salió '+money0(s)+(mal?' · Se pasó '+money0(esc):'')));
+      cont.appendChild(fila);
+      filas.push([g[1],money(v),money(s),moneyS(queda)]);
     });
-    host.appendChild(bar);host.appendChild(ul);
+    host.appendChild(cont);
+    var cl=document.createElement('p');cl.className='ap-clave';
+    [['sal','Salió'],['qda','Queda'],['exc','Se pasó']].forEach(function(k){var sp=document.createElement('span'),m=document.createElement('i');m.className='k '+k[0];sp.appendChild(m);sp.appendChild(document.createTextNode(k[1]));cl.appendChild(sp)});
+    cl.appendChild(document.createTextNode('Cada barra mide lo que entró en ese apartado.'));
+    host.appendChild(cl);
     tabla($('tAp'),['Apartado','Entró','Salió','Queda'],filas);
   }
 
-  function barrasH(host,items,hiFn,tipFn){
-    host.textContent='';
-    var max=Math.max.apply(null,items.map(function(x){return x.v}).concat([1]));
-    items.forEach(function(x){
-      var row=document.createElement('div');row.className='hrow';
-      var l=celda('div','l',x.l);l.title=x.l;row.appendChild(l);
-      var hb=document.createElement('div');hb.className='hb'+(hiFn(x)?' hi':'');hb.tabIndex=0;
-      hb.setAttribute('data-tip',tipFn(x));hb.setAttribute('aria-label',x.l+': '+x.t);
-      var i=document.createElement('i');i.style.width=Math.max(1,x.v/max*78)+'%';
-      hb.appendChild(i);hb.appendChild(celda('span','',x.t));row.appendChild(hb);host.appendChild(row);
-    });
-  }
-  function dibujarClientes(cl){
-    var host=$('gCli');
-    if(!cl.length){host.textContent='';host.appendChild(celda('p','empty','Todavía no hay clientes.'));tabla($('tCli'),['Cliente','Total'],[]);return}
-    barrasH(host,cl.map(function(x){return{l:x.cliente,v:x.total,t:money0(x.total)}}),function(x){return x===undefined?false:x.v===cl[0].total},function(x){return x.l+'|'+money(x.v)});
-    tabla($('tCli'),['Cliente','Total'],cl.map(function(x){return[x.cliente,money(x.total)]}));
-  }
-  function dibujarCotizaciones(c){
-    var host=$('gCot');
-    if(!c.hechas){host.textContent='';host.appendChild(celda('p','empty','Todavía no has hecho cotizaciones.'));tabla($('tCot'),['Estado','Cantidad'],[]);return}
-    var it=[['Hechas',c.hechas],['Se volvieron pedido',c.aceptadas],['Siguen abiertas',c.abiertas],['Descartadas',c.descartadas]].map(function(x){return{l:x[0],v:x[1],t:String(x[1])}});
-    barrasH(host,it,function(x){return x.l==='Se volvieron pedido'},function(x){return x.l+'|'+x.v+(c.hechas?' · '+Math.round(x.v/c.hechas*100)+'% de las hechas':'')});
-    tabla($('tCot'),['Estado','Cantidad','% de las hechas'],it.map(function(x){return[x.l,x.t,Math.round(x.v/c.hechas*100)+'%']}));
-  }
 
   var RUBS=[['3D','3D','var(--c-costos)'],['Crochet','Crochet','var(--c-imp)'],['Laser','Láser','var(--c-recu)']];
   function celdaDeja(n){return celda('span','n'+(n<0?' delta down':''),moneyS0(n))}
@@ -202,7 +200,7 @@
       de.className='sub delta '+(ch>0?'up':ch<0?'down':'eq');
       de.textContent='Ventas de pedidos 3D: '+(ch>0?'▲ +':ch<0?'▼ ':'= ')+ch+'% frente al mes pasado';
     }else{de.className='sub delta eq';de.textContent=d.mes.vendido>0?'Ventas de pedidos 3D: el mes pasado no hubo ventas':''}
-    dibujarSemanas(d.semanas);dibujarApartados(d.apartados,d.salidas);dibujarClientes(d.clientes);dibujarCotizaciones(d.cotizaciones);
+    dibujarSemanas(d.semanas);dibujarApartados(d.apartados,d.salidas);
     $('pnBody').hidden=false;
   }
 
@@ -222,13 +220,40 @@
   }
 
   var antes=null;
+
+  // Pantalla ancha (>=1100px): los bloques de la derecha van abiertos y no se pliegan.
+  // Se conservan como <details> para que en celular sigan siendo plegables.
+  var ancho=window.matchMedia('(min-width:1100px)');
+  var dets=[].slice.call(document.querySelectorAll('.pn-det'));
+  function plegado(){
+    var w=ancho.matches,tabla=document.body.classList.contains('tabla');
+    dets.forEach(function(d){
+      var s=d.querySelector('summary');
+      d.classList.toggle('fija',w);
+      if(w){d.open=true;s.tabIndex=-1;s.setAttribute('aria-disabled','true')}
+      else{d.open=tabla;s.removeAttribute('tabindex');s.removeAttribute('aria-disabled')}
+    });
+    if(!tabla)antes=null;
+  }
+  dets.forEach(function(d){
+    var s=d.querySelector('summary');
+    s.addEventListener('click',function(e){if(ancho.matches)e.preventDefault()});
+    s.addEventListener('keydown',function(e){if(ancho.matches&&(e.key==='Enter'||e.key===' '))e.preventDefault()});
+    d.addEventListener('toggle',function(){if(ancho.matches&&!d.open)d.open=true});
+  });
+  if(ancho.addEventListener)ancho.addEventListener('change',plegado);else ancho.addListener(plegado);
+  plegado();
+
   $('pnRef').addEventListener('click',function(){cargarPanel(true)});
   $('pnTabla').addEventListener('click',function(){
     var on=document.body.classList.toggle('tabla');
     // En modo tabla se abren todos los bloques plegables; al volver se restauran como estaban.
+    // En pantalla ancha ya están abiertos siempre, así que no hay nada que guardar ni restaurar.
     var ds=document.querySelectorAll('.pn-det');
-    if(on){antes=[].map.call(ds,function(x){return x.open});[].forEach.call(ds,function(x){x.open=true})}
-    else{[].forEach.call(ds,function(x,i){x.open=antes?!!antes[i]:false});antes=null}
+    if(!ancho.matches){
+      if(on){antes=[].map.call(ds,function(x){return x.open});[].forEach.call(ds,function(x){x.open=true})}
+      else{[].forEach.call(ds,function(x,i){x.open=antes?!!antes[i]:false});antes=null}
+    }else antes=null;
     this.textContent=on?'Ver gráficas':'Ver como tabla';this.setAttribute('aria-pressed',on?'true':'false');
   });
 
