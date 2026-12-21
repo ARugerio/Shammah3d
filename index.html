@@ -163,8 +163,10 @@
         <div class="tk-sum" id="sumRow" hidden><span>Total de la cotización</span><b id="sumTotal">—</b></div>
       </section>
 
+      <button type="button" class="btn" id="guardarCot" hidden disabled>Guardar cambios</button>
       <button type="button" class="btn alt" id="hacer" disabled>Hacer cotización</button>
       <button type="button" class="btn ghost adm" id="pedido" disabled>Cotizar y hacer pedido</button>
+      <button type="button" class="btn ghost" id="descartarCot" hidden>Descartar cotización</button>
     </aside>
   </div>
   </div>
@@ -617,13 +619,14 @@
     var n=st.lineas.length,cur=!!st.quote,bar=$('hacerBar'),tot=n?sum():(cur?st.quote.total:null);
     $('agregar').disabled=!cur;
     $('hacer').disabled=!(n||cur);
+    $('guardarCot').disabled=!n;
     $('pedido').disabled=!(n||cur);
     $('barTotal').textContent=tot===null?'—':money(tot);
     $('barLabel').textContent=n?(n===1?'Total, 1 partida':'Total, '+n+' partidas'):'Total';
     $('agregar').textContent=st.editIdx!==null?'Guardar cambios de la partida':'Agregar a la cotización';
     $('cancelarEdicion').hidden=st.editIdx===null;
     if(cur){bar.textContent=st.editIdx!==null?'Guardar':'Agregar';bar.dataset.a='agregar';bar.disabled=false}
-    else{bar.textContent='Hacer cotización';bar.dataset.a='hacer';bar.disabled=!n}
+    else{bar.textContent=st.folioCot?'Guardar cambios':'Hacer cotización';bar.dataset.a=st.folioCot?'guardar':'hacer';bar.disabled=!n}
   }
 
   function renderLineas(){
@@ -797,15 +800,33 @@
   function updateFolioUI(){
     var f=$('tkFolio');
     f.hidden=!st.folioCot;
-    $('tkFolioTxt').textContent=st.folioCot?'Cotización '+st.folioCot+' abierta. Al exportar, los cambios se guardan en ella.':'';
+    $('tkFolioTxt').textContent=st.folioCot?'Cotización '+st.folioCot+' abierta. Los cambios se guardan en ella con Guardar cambios.':'';
     $('nuevaCot2').hidden=!!st.folioCot||!st.lineas.length;
+    $('guardarCot').hidden=!st.folioCot;
+    $('descartarCot').hidden=!st.folioCot;
+    $('hacer').textContent=st.folioCot?'Hacer PDF':'Hacer cotización';
+    var hb=$('hacerBar');if(hb.dataset.a==='hacer'||hb.dataset.a==='guardar'){hb.textContent=st.folioCot?'Guardar cambios':'Hacer cotización';hb.dataset.a=st.folioCot?'guardar':'hacer'}
   }
 
-  function nuevaCotizacion(){
-    if((st.lineas.length||st.quote)&&!confirm('¿Empezar otra cotización? Lo que no hayas exportado o guardado se pierde de esta pantalla.'))return;
+  function limpiarCotizacion(){
     st.lineas=[];st.folioCot='';st.cotSig='';st.cotCliente='';st.editIdx=null;
     $('cliente').value='';$('fechaEntrega').value='';limpiarFormulario();
-    save();renderLineas();refreshHead();schedule();
+    save();updateFolioUI();renderLineas();refreshHead();schedule();
+  }
+  function nuevaCotizacion(){
+    if((st.lineas.length||st.quote)&&!confirm('¿Empezar otra cotización? Lo que no hayas exportado o guardado se pierde de esta pantalla.'))return;
+    limpiarCotizacion();
+  }
+  function descartarCotizacion(){
+    var f=st.folioCot;if(!f)return;
+    var clave=getClave();if(!clave)return;
+    if(!confirm('¿Descartar la cotización '+f+'?\n\nQueda en la lista como Descartada y esta pantalla se limpia. Una cotización que ya es pedido no se puede descartar.'))return;
+    api({accion:'estadoCotizacion',clave:clave,folio:f,estado:'Descartada'}).then(function(r){
+      if(r&&r.exito){keepClave(clave);limpiarCotizacion();toast('Cotización '+f+' descartada');return}
+      if(r&&r.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.');return}
+      if(r&&r.error==='Ya es pedido'){toast('Ya es pedido: no se puede descartar.');return}
+      toast('No se pudo descartar');
+    }).catch(function(){toast('No se pudo descartar. Revisa tu conexión.')});
   }
 
   function aplicarPrecio(){
@@ -916,23 +937,35 @@
     return false;
   }
 
-  function hacerCotizacion(){
+  // soloGuardar: guarda en la hoja sin abrir el PDF (botón Guardar cambios).
+  function hacerCotizacion(soloGuardar){
     var L=lineasDoc();if(!L.length)return;
     var cliente=$('cliente').value.trim()||'Cliente mostrador';
     if(cancelaPorOtraPersona(cliente))return;
     var sig=firma(L,cliente);
-    if(st.folioCot&&st.cotSig===sig){imprimirCotizacion(L,st.folioCot,cliente);return}
+    if(st.folioCot&&st.cotSig===sig){
+      if(soloGuardar){toast('No hay cambios que guardar en '+st.folioCot);return}
+      imprimirCotizacion(L,st.folioCot,cliente);return}
+    // Hacer PDF solo imprime: si hay cambios sin guardar, se pregunta antes.
+    if(st.folioCot&&!soloGuardar&&!confirm('Tienes cambios sin guardar en '+st.folioCot+'.\n\nAceptar: guardarlos y hacer el PDF.\nCancelar: hacer el PDF sin guardarlos.')){
+      imprimirCotizacion(L,st.folioCot,cliente,'PDF sin guardar los cambios');return}
     var conectado=typeof WEB_APP_URL!=='undefined'&&WEB_APP_URL,clave=(AUTH&&conectado)?getClave():'';
-    if(!clave){imprimirCotizacion(L,st.folioCot||folioProvisional(),cliente,AUTH?'PDF sin registrar: falta la clave':undefined);return}
+    if(!clave){
+      if(soloGuardar){toast('Falta la clave: no se guardó');return}
+      imprimirCotizacion(L,st.folioCot||folioProvisional(),cliente,AUTH?'PDF sin registrar: falta la clave':undefined);return}
     var existente=st.folioCot;
     var accion=existente?{accion:'actualizarCotizacion',clave:clave,folio:existente,cliente:cliente,lineas:lineasApi(L),entrega:$('fechaEntrega').value}
                          :{accion:'cotizacion',clave:clave,cliente:cliente,lineas:lineasApi(L),entrega:$('fechaEntrega').value};
     api(accion).then(function(d){
       if(d&&d.exito){keepClave(clave);st.folioCot=d.folio;st.cotSig=sig;st.cotCliente=cliente;save();updateFolioUI();cargarClientes();
+        if(soloGuardar){toast((existente?'Cambios guardados en ':'Cotización guardada: ')+d.folio);return}
         imprimirCotizacion(L,d.folio,cliente,existente?'Cambios guardados en '+d.folio+'. Elige Guardar como PDF.':undefined);return}
       if(d&&d.error==='clave')dropClave();
+      if(soloGuardar){toast(d&&d.error==='clave'?'Clave incorrecta. No se guardó.':'No se pudieron guardar los cambios.');return}
       imprimirCotizacion(L,existente||folioProvisional(),cliente,d&&d.error==='clave'?'Clave incorrecta. El PDF sale sin guardar.':'No se pudieron guardar los cambios. El PDF sale sin registrar.');
-    }).catch(function(){imprimirCotizacion(L,existente||folioProvisional(),cliente,'Sin conexión. El PDF sale sin guardar.')});
+    }).catch(function(){
+      if(soloGuardar){toast('Sin conexión. No se guardó.');return}
+      imprimirCotizacion(L,existente||folioProvisional(),cliente,'Sin conexión. El PDF sale sin guardar.')});
   }
 
   function imprimirCotizacion(L,folio,cliente,aviso){
@@ -1052,10 +1085,10 @@
         }
         if(copia){
           st.folioCot='';st.cotSig='';st.cotCliente='';$('cliente').value='';save();updateFolioUI();refreshHead();
-          toast('Copia lista. Elige a la otra persona y exporta: se guarda como cotización nueva.');
+          toast('Copia lista. Elige a la otra persona y haz la cotización: se guarda como nueva.');
           $('cliente').focus();return;
         }
-        toast(d.estado==='Aceptada'?'Abierta. Ya es pedido: los cambios no modifican el pedido.':'Cotización '+folio+' abierta. Cambia lo que necesites y exporta el PDF.');
+        toast(d.estado==='Aceptada'?'Abierta. Ya es pedido: los cambios no modifican el pedido.':'Cotización '+folio+' abierta. Cambia lo que necesites y pulsa Guardar cambios.');
       }else if(d&&d.error==='sin_datos'){toast('No se pudo recuperar el detalle de esa cotización. Haz una nueva.')}
       else if(d&&d.error==='clave'){dropClave();setAuth(false)}
       else if(d&&d.error==='Acción no reconocida'){toast('El servidor todavía no tiene esta función. Pega el Codigo.gs nuevo.')}
@@ -1460,9 +1493,11 @@
   $('menos').addEventListener('click',function(){setCant((parseInt($('cantidad').value,10)||1)-1)});
   $('mas').addEventListener('click',function(){setCant((parseInt($('cantidad').value,10)||1)+1)});
   $('agregar').addEventListener('click',agregar);
-  $('hacer').addEventListener('click',hacerCotizacion);
+  $('hacer').addEventListener('click',function(){hacerCotizacion()});
+  $('guardarCot').addEventListener('click',function(){hacerCotizacion(true)});
+  $('descartarCot').addEventListener('click',descartarCotizacion);
   $('pedido').addEventListener('click',hacerPedido);
-  $('hacerBar').addEventListener('click',function(){if(this.dataset.a==='agregar')agregar();else hacerCotizacion()});
+  $('hacerBar').addEventListener('click',function(){if(this.dataset.a==='agregar')agregar();else if(this.dataset.a==='guardar')hacerCotizacion(true);else hacerCotizacion()});
   $('retry').addEventListener('click',quote);
   $('authBtn').addEventListener('click',entrarSalir);
   $('fechaEntrega').addEventListener('change',save);
@@ -1470,7 +1505,7 @@
   $('cancelarEdicion').addEventListener('click',cancelarEdicion);
   $('nuevaCot').addEventListener('click',nuevaCotizacion);
   $('nuevaCot2').addEventListener('click',nuevaCotizacion);
-  $('copiaNueva').addEventListener('click',function(){st.folioCot='';st.cotSig='';st.cotCliente='';save();updateFolioUI();toast('Al exportar se guardará como una cotización nueva.')});
+  $('copiaNueva').addEventListener('click',function(){st.folioCot='';st.cotSig='';st.cotCliente='';save();updateFolioUI();toast('Al hacer la cotización se guardará como una nueva.')});
   $('cotBuscar').addEventListener('input',function(){clearTimeout(buscarT);buscarT=setTimeout(cargarCotizaciones,400)});
   $('loginBtn').addEventListener('click',entrarSalir);
   (function(){var g='';try{g=localStorage.getItem('shammah_clave')||''}catch(e){}
