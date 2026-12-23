@@ -16,14 +16,16 @@
     var concepto=$('sConcepto').value.trim(),monto=parseFloat($('sMonto').value);
     if(!concepto){toast('Escribe qué se pagó');$('sConcepto').focus();return}
     if(!(monto>0)){toast('Escribe el monto');$('sMonto').focus();return}
+    var met=document.querySelector('input[name=sMet]:checked');
+    if(!met){toast('Elige cómo se pagó');$('sMet1').focus();return}
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
     var clave=getClave();if(!clave)return;
     var btn=$('sGuardar');btn.disabled=true;btn.textContent='Guardando…';
     api({accion:'salida',clave:clave,concepto:concepto,monto:monto,
-      apartado:document.querySelector('input[name=sAp]:checked').value,metodo:document.querySelector('input[name=sMet]:checked').value,
+      apartado:document.querySelector('input[name=sAp]:checked').value,metodo:met.value,
       rubro:rubroSel()}).then(function(d){
       if(!S.auth())return;
-      if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';toast('Salida '+d.folio+' registrada');cargarSalidas()}
+      if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';met.checked=false;toast('Salida '+d.folio+' registrada');cargarSalidas()}
       else if(d&&d.error==='clave'){dropClave();setAuth(false)}
       else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
       else if(d&&d.error==='rubro_invalido'){toast('Elige un rubro de la lista')}

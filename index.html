@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('shammah_tema')==='oscuro')document.documentElement.dataset.tema='oscuro'}catch(e){}</script>
-<script src="app.js?v=20261227"></script>
-<link rel="stylesheet" href="estilos.css?v=20261227">
+<script src="app.js?v=20261228"></script>
+<link rel="stylesheet" href="estilos.css?v=20261228">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -209,7 +209,7 @@
         <div>
           <div style="font-weight:600;font-size:15px">Forma de pago</div>
           <div class="seg" role="radiogroup" aria-label="Forma de pago">
-            <input type="radio" name="dMetodo" id="dEfectivo" value="Efectivo" checked>
+            <input type="radio" name="dMetodo" id="dEfectivo" value="Efectivo">
             <label for="dEfectivo">Efectivo</label>
             <input type="radio" name="dMetodo" id="dTransf" value="Transferencia">
             <label for="dTransf">Transferencia</label>
@@ -248,7 +248,7 @@
         <div>
           <div style="font-weight:600;font-size:15px">Cómo se pagó</div>
           <div class="seg dos" role="radiogroup" aria-label="Forma de pago">
-            <input type="radio" name="sMet" id="sMet1" value="Efectivo" checked><label for="sMet1">Efectivo</label>
+            <input type="radio" name="sMet" id="sMet1" value="Efectivo"><label for="sMet1">Efectivo</label>
             <input type="radio" name="sMet" id="sMet2" value="Transferencia"><label for="sMet2">Transferencia</label>
             <input type="radio" name="sMet" id="sMet3" value="Tarjeta de débito" hidden><label for="sMet3" hidden>Tarjeta de débito</label>
             <input type="radio" name="sMet" id="sMet4" value="Tarjeta de crédito" hidden><label for="sMet4" hidden>Tarjeta de crédito</label>
@@ -354,6 +354,10 @@
           <div><dt>Por cobrar</dt><dd id="cPor">—</dd></div>
         </dl>
         <p class="dz-linea" id="rbDiezmo" hidden></p>
+        <section class="pn-rub" id="pnForma" hidden>
+          <h2>Efectivo y banco, este mes</h2>
+          <div id="gForma"></div>
+        </section>
         <section class="pn-rub" id="pnRub" hidden>
           <h2>Qué negocio deja más</h2>
           <div class="viz" id="gRub"></div>
@@ -1528,10 +1532,10 @@
 })();</script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261227"></script>
-<script src="salidas.js?v=20261227"></script>
-<script src="ventadirecta.js?v=20261227"></script>
-<script src="resumen.js?v=20261227"></script>
-<script src="diezmo.js?v=20261227"></script>
+<script src="cobranza.js?v=20261228"></script>
+<script src="salidas.js?v=20261228"></script>
+<script src="ventadirecta.js?v=20261228"></script>
+<script src="resumen.js?v=20261228"></script>
+<script src="diezmo.js?v=20261228"></script>
 </body>
 </html>

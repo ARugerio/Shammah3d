@@ -22,15 +22,17 @@
     if(!(monto>0)){toast('Escribe el monto cobrado');$('dMonto').focus();return}
     var cliDir=$('dCliente').value.trim().replace(/\s+/g,' ');
     if(!$('dPagado').checked&&(!cliDir||/^cliente mostrador$/i.test(cliDir))){toast('Escribe el nombre de quien compró');$('dCliente').focus();return}
+    var met=document.querySelector('input[name=dMetodo]:checked');
+    if($('dPagado').checked&&!met){toast('Elige la forma de pago: efectivo o transferencia');$('dEfectivo').focus();return}
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
     var clave=getClave();if(!clave)return;
     var btn=$('dGuardar');btn.disabled=true;btn.textContent='Guardando…';
     api({accion:'ventaDirecta',clave:clave,cliente:$('dCliente').value.trim()||'Cliente mostrador',descripcion:desc,piezas:piezas,monto:monto,gramos:gramos,
-      negocio:negocioSel(),metodo:document.querySelector('input[name=dMetodo]:checked').value,pagado:$('dPagado').checked,entregado:$('dEntregado').checked}).then(function(d){
+      negocio:negocioSel(),metodo:met?met.value:'',pagado:$('dPagado').checked,entregado:$('dEntregado').checked}).then(function(d){
       if(d&&d.exito){
         keepClave(clave);
         ['dCliente','dDesc','dMonto','dGramos'].forEach(function(id){$(id).value=''});
-        $('dPiezas').value=1;
+        $('dPiezas').value=1;if(met)met.checked=false;
         toast('Venta '+d.folio+' registrada');cargarClientes();
       }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
       else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}

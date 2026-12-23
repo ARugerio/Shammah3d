@@ -182,6 +182,32 @@
     sec.hidden=false;
   }
 
+  function dibujarFormas(f){
+    var sec=$('pnForma');
+    if(!f||!f.entro||!f.salio){sec.hidden=true;return} // servidor viejo
+    var host=$('gForma');host.textContent='';
+    function v(o,k){return num(o[k])||0}
+    var ul=document.createElement('ul');ul.className='leg rub gas';
+    function fila(clase,nombre,vals){
+      var li=document.createElement('li');if(clase)li.className=clase;
+      li.appendChild(celda('span',''));li.appendChild(celda('span','',nombre));
+      vals.forEach(function(x){li.appendChild(x)});ul.appendChild(li);
+    }
+    function c(t){return celda('span','n',t)}
+    fila('h','',[c('Efectivo'),c('Banco'),c('Total')]);
+    var e=f.entro,s=f.salio,de=v(e,'efectivo')-v(s,'efectivo'),db=v(e,'banco')-v(s,'banco');
+    fila('','Te pagaron',[c(money0(v(e,'efectivo'))),c(money0(v(e,'banco'))),c(money0(v(e,'efectivo')+v(e,'banco')))]);
+    fila('','Gastaste',[c(money0(v(s,'efectivo'))),c(money0(v(s,'banco'))),c(money0(v(s,'efectivo')+v(s,'banco')))]);
+    fila('tot','Quedó',[celdaDeja(de),celdaDeja(db),celdaDeja(de+db)]);
+    host.appendChild(ul);
+    var notas=['Solo cuenta este mes, no lo que ya tenías. Banco incluye tarjeta de débito.'];
+    if(v(s,'credito'))notas.push('Además gastaste '+money(v(s,'credito'))+' con tarjeta de crédito.');
+    var sin=v(e,'sin')+v(s,'sin');
+    if(sin)notas.push('Hay '+money(sin)+' sin forma de pago.');
+    notas.forEach(function(t){host.appendChild(celda('p','ap-clave',t))});
+    sec.hidden=false;
+  }
+
   function dibujarDiezmo(z){
     var el=$('rbDiezmo');
     if(!z||!z.enCurso){el.hidden=true;el.textContent='';return}
@@ -192,7 +218,7 @@
   }
   function renderPanel(d){
     if(d.rubros&&S.rubrosListos)S.rubrosListos();
-    dibujarCifras(d);dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
+    dibujarCifras(d);dibujarFormas(d.formas);dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
     if(S.dz)S.dz.pintar(d.diezmo);
     var de=$('kDelta');
     if(d.mes.anterior>0){

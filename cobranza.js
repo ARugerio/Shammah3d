@@ -57,13 +57,14 @@
     host.textContent='';host.className='abono-form';
     var m=document.createElement('input');m.type='number';m.step='0.01';m.min='0';m.inputMode='decimal';m.value=o.debe;
     var quien=document.createElement('input');quien.type='text';quien.placeholder='¿Quién pagó? (si es otra persona)';quien.setAttribute('list','listaClientes');quien.autocomplete='off';quien.className='quien';
-    var sel=document.createElement('select');['Efectivo','Transferencia'].forEach(function(t){var op=document.createElement('option');op.value=t;op.textContent=t;sel.appendChild(op)});
+    var sel=document.createElement('select');[['','¿Cómo pagó?'],['Efectivo','Efectivo'],['Transferencia','Transferencia']].forEach(function(t){var op=document.createElement('option');op.value=t[0];op.textContent=t[1];sel.appendChild(op)});
     host.appendChild(celda('span','lbl','¿Cuánto pagó?'));host.appendChild(m);host.appendChild(sel);host.appendChild(quien);
     host.appendChild(boton('Todo ('+money(o.debe)+')','',function(){m.value=o.debe}));
     host.appendChild(boton('Guardar pago','main',function(){
       var v=parseFloat(m.value);
       if(!(v>0)){toast('Escribe cuánto pagó.');return}
       if(v>o.debe+0.005){toast('Solo debe '+money(o.debe)+'.');return}
+      if(!sel.value){toast('Elige si pagó en efectivo o por transferencia.');sel.focus();return}
       accionCobranza({accion:'cobrar',persona:o.persona,monto:v,metodo:sel.value,quien:quien.value.trim(),negocio:o.negocio||''},'Pago de '+o.persona+' guardado');
     }));
     host.hidden=false;m.focus();m.select();
