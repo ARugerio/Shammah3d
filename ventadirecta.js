@@ -23,7 +23,7 @@
     var cliDir=$('dCliente').value.trim().replace(/\s+/g,' ');
     if(!$('dPagado').checked&&(!cliDir||/^cliente mostrador$/i.test(cliDir))){toast('Escribe el nombre de quien compró');$('dCliente').focus();return}
     var met=document.querySelector('input[name=dMetodo]:checked');
-    if($('dPagado').checked&&!met){toast('Elige la forma de pago: efectivo o transferencia');$('dEfectivo').focus();return}
+    if($('dPagado').checked&&!met){toast('Elige la forma de pago');$('dEfectivo').focus();return}
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
     var clave=getClave();if(!clave)return;
     var btn=$('dGuardar');btn.disabled=true;btn.textContent='Guardando…';

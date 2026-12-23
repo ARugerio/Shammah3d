@@ -354,6 +354,7 @@ body[data-auth="1"] #vLogin{display:none}
 .sal-lista .sm{justify-self:end}
 .dir h2{font:700 18px/1.2 'Schibsted Grotesk',sans-serif;margin:40px 0 4px}
 .seg.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.seg.lista{grid-template-columns:minmax(0,1fr)}
 .leg li{grid-template-columns:14px minmax(0,1fr) 76px 76px 86px}
 .leg li.h{color:var(--muted);font-size:13px;border-bottom:1px solid var(--ink);padding:4px 0}
 .leg .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -635,3 +636,6 @@ html[data-tema="oscuro"] .side{border-right:1px solid var(--line)}
 @media print{html[data-tema]{color-scheme:light}}
 html[data-tema="oscuro"] .cob-edit input{background:var(--paper);color:var(--ink)}
 html[data-tema="oscuro"] .side .nav button[aria-selected=true] small{opacity:.95}
+.pn-rub table{width:100%;border-collapse:collapse;font-size:15px}
+.pn-rub td,.pn-rub th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
+.pn-rub td.n,.pn-rub th.n{text-align:right;font-variant-numeric:tabular-nums}

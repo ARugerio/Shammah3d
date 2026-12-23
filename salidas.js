@@ -8,24 +8,36 @@
 
   // ---------- Salidas ----------
   var AYUDA_AP={'Material y refacciones':'Filamento, boquillas, placas y repuestos.','Impuestos y redes':'Pagos de impuestos, comisiones y publicidad.',
-                'Crecimiento':'Equipo y herramientas.','Libre':'Retiros personales.'};
+                'Crecimiento':'Equipo y herramientas.','Libre':'Retiros personales.',
+                'De ahorros':'Lo pagaste con ahorros: no se descuenta de ningún apartado.'};
   var NOMBRE_RUBRO={'Laser':'Láser'};
   // Si el selector sigue oculto (servidor viejo), no se manda rubro.
-  function rubroSel(){var r=$('sRubBox').hidden?null:document.querySelector('input[name=sRub]:checked');return r?r.value:'General'}
+  function rubroSel(){var r=$('sRubBox').hidden?null:document.querySelector('input[name=sRub]:checked');return r?r.value:($('sRubBox').hidden?'General':'')}
+  // Desde el arranque (el servidor manda las formas de cobro) Crochet va aparte: no se elige apartado.
+  function esCrochet(){return !!S.formas&&rubroSel()==='Crochet'}
+  function ajustarRubro(){
+    var cro=esCrochet();
+    [1,2,3,4].forEach(function(n){var i=$('sAp'+n);i.hidden=cro;i.nextElementSibling.hidden=cro;if(cro)i.checked=false});
+    var a=document.querySelector('input[name=sAp]:checked');
+    $('sApHint').textContent=a?AYUDA_AP[a.value]||'':(cro?'Se descuenta de Crochet. Marca «De ahorros» solo si no salió del negocio.':'');
+  }
   function guardarSalida(){
     var concepto=$('sConcepto').value.trim(),monto=parseFloat($('sMonto').value);
     if(!concepto){toast('Escribe qué se pagó');$('sConcepto').focus();return}
     if(!(monto>0)){toast('Escribe el monto');$('sMonto').focus();return}
     var met=document.querySelector('input[name=sMet]:checked');
     if(!met){toast('Elige cómo se pagó');$('sMet1').focus();return}
+    var rubro=rubroSel(),ap=document.querySelector('input[name=sAp]:checked');
+    if(!rubro){toast('Elige para qué negocio fue');$('sRub1').focus();return}
+    if(!ap&&!esCrochet()){toast('Elige de qué apartado sale');$('sAp1').focus();return}
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL){toast('El registro no está conectado todavía');return}
     var clave=getClave();if(!clave)return;
     var btn=$('sGuardar');btn.disabled=true;btn.textContent='Guardando…';
     api({accion:'salida',clave:clave,concepto:concepto,monto:monto,
-      apartado:document.querySelector('input[name=sAp]:checked').value,metodo:met.value,
-      rubro:rubroSel()}).then(function(d){
+      apartado:ap?ap.value:'Libre',metodo:met.value,
+      rubro:rubro}).then(function(d){
       if(!S.auth())return;
-      if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';met.checked=false;toast('Salida '+d.folio+' registrada');cargarSalidas()}
+      if(d&&d.exito){keepClave(clave);$('sConcepto').value='';$('sMonto').value='';met.checked=false;document.querySelectorAll('input[name=sAp],input[name=sRub]').forEach(function(i){i.checked=false});ajustarRubro();toast('Salida '+d.folio+' registrada');cargarSalidas()}
       else if(d&&d.error==='clave'){dropClave();setAuth(false)}
       else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
       else if(d&&d.error==='rubro_invalido'){toast('Elige un rubro de la lista')}
@@ -110,6 +122,7 @@
         keepClave(clave);
         if(d.rubros&&S.rubrosListos)S.rubrosListos();
         if(d.metodos&&S.rubrosListos)S.rubrosListos('metodos');
+        if(d.apartados&&d.apartados.indexOf('De ahorros')>=0){$('sAp5').hidden=false;$('sAp5').nextElementSibling.hidden=false}
         cargarPagos();
         $('sMes').textContent=d.mes>0?'Este mes han salido '+money(d.mes)+'.':'Este mes no ha salido dinero.';
         var ul=$('sLista');ul.textContent='';
@@ -118,7 +131,7 @@
           var li=document.createElement('li');
           li.appendChild(celda('span','c',x.concepto));
           li.appendChild(celda('span','m',money(x.monto)));
-          li.appendChild(celda('span','meta',[x.apartado,x.rubro&&(NOMBRE_RUBRO[x.rubro]||x.rubro),x.metodo,fechaCorta(x.fecha)].filter(Boolean).join(' · ')+' · '+x.folio));
+          li.appendChild(celda('span','meta',[S.formas&&x.rubro==='Crochet'&&x.apartado!=='De ahorros'?'':x.apartado,x.rubro&&(NOMBRE_RUBRO[x.rubro]||x.rubro),x.metodo,fechaCorta(x.fecha)].filter(Boolean).join(' · ')+' · '+x.folio));
           li.appendChild(boton('Anular','danger',function(){
             if(!confirm('¿Anular la salida '+x.folio+' ('+x.concepto+' por '+money(x.monto)+')?\nSe regresa el dinero a su apartado.'))return;
             api({accion:'anularSalida',clave:clave,folio:x.folio}).then(function(r){
@@ -134,7 +147,7 @@
   }
 
   $('sGuardar').addEventListener('click',guardarSalida);
-  document.querySelectorAll('input[name=sAp]').forEach(function(r){r.addEventListener('change',function(){$('sApHint').textContent=AYUDA_AP[this.value]||''})});
+  document.querySelectorAll('input[name=sAp],input[name=sRub]').forEach(function(r){r.addEventListener('change',ajustarRubro)});
 
   S.sal={cargar:cargarSalidas};
 })();

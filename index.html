@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('shammah_tema')==='oscuro')document.documentElement.dataset.tema='oscuro'}catch(e){}</script>
-<script src="app.js?v=20261228"></script>
-<link rel="stylesheet" href="estilos.css?v=20261228">
+<script src="app.js?v=20261229"></script>
+<link rel="stylesheet" href="estilos.css?v=20261229">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -208,7 +208,7 @@
         </label>
         <div>
           <div style="font-weight:600;font-size:15px">Forma de pago</div>
-          <div class="seg" role="radiogroup" aria-label="Forma de pago">
+          <div class="seg" id="dFormaSeg" role="radiogroup" aria-label="Forma de pago">
             <input type="radio" name="dMetodo" id="dEfectivo" value="Efectivo">
             <label for="dEfectivo">Efectivo</label>
             <input type="radio" name="dMetodo" id="dTransf" value="Transferencia">
@@ -260,19 +260,20 @@
             <input type="radio" name="sRub" id="sRub1" value="3D"><label for="sRub1">3D</label>
             <input type="radio" name="sRub" id="sRub2" value="Crochet"><label for="sRub2">Crochet</label>
             <input type="radio" name="sRub" id="sRub3" value="Laser"><label for="sRub3">Láser</label>
-            <input type="radio" name="sRub" id="sRub4" value="General" checked><label for="sRub4">General</label>
+            <input type="radio" name="sRub" id="sRub4" value="General"><label for="sRub4">General</label>
           </div>
           <span class="hint">Si sirve a todos los negocios (luz, programas), deja General.</span>
         </div>
         <div>
           <div style="font-weight:600;font-size:15px">De qué apartado sale</div>
           <div class="seg dos" role="radiogroup" aria-label="Apartado">
-            <input type="radio" name="sAp" id="sAp1" value="Material y refacciones" checked><label for="sAp1">Material y refacciones</label>
+            <input type="radio" name="sAp" id="sAp1" value="Material y refacciones"><label for="sAp1">Material y refacciones</label>
             <input type="radio" name="sAp" id="sAp2" value="Impuestos y redes"><label for="sAp2">Impuestos y redes</label>
             <input type="radio" name="sAp" id="sAp3" value="Crecimiento"><label for="sAp3">Crecimiento</label>
             <input type="radio" name="sAp" id="sAp4" value="Libre"><label for="sAp4">Libre</label>
+            <input type="radio" name="sAp" id="sAp5" value="De ahorros" hidden><label for="sAp5" hidden>De ahorros</label>
           </div>
-          <span class="hint" id="sApHint">Filamento, boquillas, placas y repuestos.</span>
+          <span class="hint" id="sApHint"></span>
         </div>
         <button type="button" class="btn-main" id="sGuardar">Registrar salida</button>
       </form>
@@ -355,8 +356,14 @@
         </dl>
         <p class="dz-linea" id="rbDiezmo" hidden></p>
         <section class="pn-rub" id="pnForma" hidden>
-          <h2>Efectivo y banco, este mes</h2>
+          <h2 id="hForma">Efectivo y banco, este mes</h2>
           <div id="gForma"></div>
+          <div id="facBox" hidden>
+            <label class="f"><span id="facTit">Transferencias recibidas</span>
+              <select id="facMes"></select>
+            </label>
+            <div id="facLista"></div>
+          </div>
         </section>
         <section class="pn-rub" id="pnRub" hidden>
           <h2>Qué negocio deja más</h2>
@@ -370,8 +377,9 @@
         <h2>Más detalle</h2>
         <details class="pn-det">
           <summary>A dónde se va cada venta</summary>
-          <p class="sub">Lo vendido hasta hoy, repartido con tus reglas.</p>
+          <p class="sub" id="apSub">Lo vendido hasta hoy, repartido con tus reglas.</p>
           <div class="viz" id="gAp"></div>
+          <div id="gCro" hidden></div>
           <div class="vtab" id="tAp"></div>
         </details>
         <details class="pn-det">
@@ -1048,12 +1056,25 @@
       .then(function(){btn.textContent='Cotizar y hacer pedido';updateActions()});
   }
 
+  // Desde el arranque el servidor manda las formas de cobro (con nombres); hasta entonces quedan las dos de siempre.
+  function pintarFormas(lista){
+    if(!Array.isArray(lista)||window.SHAMMAH.formas)return;
+    window.SHAMMAH.formas=lista;
+    var seg=$('dFormaSeg');seg.textContent='';seg.className='seg lista';
+    lista.forEach(function(f,i){
+      var r=document.createElement('input');r.type='radio';r.name='dMetodo';r.id=i?'dForma'+i:'dEfectivo';r.value=f.v;
+      var l=document.createElement('label');l.htmlFor=r.id;l.textContent=f.t;
+      seg.appendChild(r);seg.appendChild(l);
+    });
+  }
+
   // ---------- Clientes ----------
   function cargarClientes(){
     if(!AUTH||typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
     var clave=getClave();if(!clave)return;
     api({accion:'clientes',clave:clave}).then(function(d){
       if(!AUTH||!d||!d.exito)return;
+      if(d.formasCobro)pintarFormas(d.formasCobro);
       var dl=$('listaClientes');dl.textContent='';
       d.clientes.forEach(function(c){var o=document.createElement('option');o.value=c.nombre;dl.appendChild(o)});
     }).catch(function(){});
@@ -1532,10 +1553,10 @@
 })();</script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261228"></script>
-<script src="salidas.js?v=20261228"></script>
-<script src="ventadirecta.js?v=20261228"></script>
-<script src="resumen.js?v=20261228"></script>
-<script src="diezmo.js?v=20261228"></script>
+<script src="cobranza.js?v=20261229"></script>
+<script src="salidas.js?v=20261229"></script>
+<script src="ventadirecta.js?v=20261229"></script>
+<script src="resumen.js?v=20261229"></script>
+<script src="diezmo.js?v=20261229"></script>
 </body>
 </html>

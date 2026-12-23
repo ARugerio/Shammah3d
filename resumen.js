@@ -90,13 +90,13 @@
   function dibujarApartados(a,sal){
     var host=$('gAp');host.textContent='';sal=sal||{};
     var tot=SEGS.reduce(function(s,g){return s+a[g[0]]},0);
-    if(tot<=0){host.appendChild(celda('p','empty','Todavía no hay ventas que repartir.'));tabla($('tAp'),['Apartado','Entró','Salió','Queda'],[]);return}
+    if(tot<=0&&!SEGS.some(function(g){return sal[g[0]]>0})){host.appendChild(celda('p','empty','Todavía no hay ventas que repartir.'));tabla($('tAp'),['Apartado','Entró','Salió','Queda'],[]);return}
     var filas=[],neg=[],quedaTot=0;
     SEGS.forEach(function(g){var q=a[g[0]]-(sal[g[0]]||0);quedaTot+=q;if(q<0)neg.push(g[1])});
     host.appendChild(celda('p','lectura',neg.length?'Ojo: '+neg.join(', ')+(neg.length===1?' va':' van')+' en negativo.':'Te quedan '+money0(quedaTot)+' de '+money0(tot)+' que entraron.'));
     var cont=document.createElement('div');cont.className='aps';cont.setAttribute('role','group');cont.setAttribute('aria-label','Por apartado: cuánto entró, cuánto salió y cuánto queda');
     SEGS.forEach(function(g){
-      var v=a[g[0]],s=sal[g[0]]||0,queda=v-s,pct=Math.round(v/tot*100),mal=queda<0,esc=Math.max(0,s-v),base=Math.max(v,s);
+      var v=a[g[0]],s=sal[g[0]]||0,queda=v-s,pct=tot>0?Math.round(v/tot*100):0,mal=queda<0,esc=Math.max(0,s-v),base=Math.max(v,s);
       var fila=document.createElement('div');fila.className='ap'+(mal?' mal':'');fila.style.setProperty('--c',g[2]);
       fila.tabIndex=0;fila.setAttribute('role','img');
       fila.setAttribute('data-tip',g[1]+'|Entró '+money(v)+' ('+pct+'% del total) · Salió '+money(s)+' · Queda '+moneyS(queda));
@@ -208,6 +208,43 @@
     sec.hidden=false;
   }
 
+  // Desde el arranque: dónde cayó el dinero, Crochet aparte y el detalle para la factura.
+  function dibujarArranque(a){
+    var box=$('facBox'),cro=$('gCro');
+    if(!a){box.hidden=true;cro.hidden=true;return}
+    var sec=$('pnForma'),host=$('gForma');host.textContent='';
+    $('hForma').textContent='Dónde cayó el dinero, este mes';
+    var t=document.createElement('table');
+    function fila(nombre,monto,fuerte){
+      var r=document.createElement('tr');r.appendChild(celda(fuerte?'th':'td','',nombre));r.appendChild(celda(fuerte?'th':'td','n',monto));t.appendChild(r);
+    }
+    var ef=num(a.efectivo.entro)||0,efs=num(a.efectivo.salio)||0,total=ef;
+    fila('Efectivo cobrado',money(ef));fila('Gastado en efectivo',money(efs));fila('Queda en efectivo',moneyS(ef-efs),true);
+    a.transferencias.forEach(function(p){total+=num(p.monto)||0;fila('Transferencia a '+p.nombre,money(num(p.monto)||0))});
+    if(num(a.sinIndicar)){total+=a.sinIndicar;fila('Transferencia sin indicar',money(a.sinIndicar))}
+    fila('Total cobrado',money(total),true);
+    var v=document.createElement('div');v.className='viz-tabla';v.appendChild(t);host.appendChild(v);
+    sec.hidden=false;
+
+    $('facTit').textContent='Transferencias a '+a.transferencias[0].nombre;
+    var sel=$('facMes'),elegido=sel.value;sel.textContent='';
+    a.factura.forEach(function(f){var o=document.createElement('option');o.value=f.mes;o.textContent=mesLargo(f.mes);sel.appendChild(o)});
+    if(a.factura.some(function(f){return f.mes===elegido}))sel.value=elegido;
+    function lista(){
+      var f=a.factura.filter(function(x){return x.mes===sel.value})[0],h=$('facLista');h.textContent='';
+      if(!f||!f.items.length){h.appendChild(celda('p','empty','Sin transferencias en este mes.'));return}
+      tabla(h,['Fecha y cliente','Monto'],f.items.map(function(x){return[diaMes(fechaLocal(x.fecha))+' · '+x.cliente,money(x.monto)]}).concat([['Total',money(f.total)]]));
+    }
+    sel.onchange=lista;lista();box.hidden=!a.factura.length;
+
+    cro.textContent='';
+    var c=a.crochet||{},en=num(c.entro)||0,sa=num(c.salio)||0;
+    cro.appendChild(celda('p','lectura','Crochet, aparte: entró '+money(en)+' · salió '+money(sa)+' · queda '+moneyS(en-sa)+'.'));
+    cro.hidden=false;
+  }
+  function mesLargo(m){return new Date(m+'-15T12:00:00').toLocaleDateString('es-MX',{month:'long',year:'numeric'})}
+  function fechaLocal(iso){return new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Mexico_City'})}
+
   function dibujarDiezmo(z){
     var el=$('rbDiezmo');
     if(!z||!z.enCurso){el.hidden=true;el.textContent='';return}
@@ -218,7 +255,8 @@
   }
   function renderPanel(d){
     if(d.rubros&&S.rubrosListos)S.rubrosListos();
-    dibujarCifras(d);dibujarFormas(d.formas);dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
+    dibujarCifras(d);dibujarFormas(d.arranque?null:d.formas);dibujarArranque(d.arranque);
+    if(d.arranque)$('apSub').textContent='Lo cobrado de 3D y Láser desde el 1 de enero de 2027.';dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
     if(S.dz)S.dz.pintar(d.diezmo);
     var de=$('kDelta');
     if(d.mes.anterior>0){
