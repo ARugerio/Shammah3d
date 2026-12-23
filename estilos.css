@@ -308,15 +308,6 @@ body.tabla .vtab{display:block}
 .vtab th{text-align:left;color:var(--muted);font-weight:600;padding:6px 8px 6px 0;border-bottom:1px solid var(--line)}
 .vtab td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
 .vtab td.n,.vtab th.n{text-align:right;font-variant-numeric:tabular-nums}
-.col svg{display:block;width:100%;height:auto;overflow:visible}
-.col text{font:500 12px 'Schibsted Grotesk',sans-serif;fill:var(--muted)}
-.col text.v{fill:var(--ink-2);font-weight:700;font-size:13px}
-.col line{stroke:var(--grid)}
-.col line.z{stroke:var(--grid0)}
-.col path.b{fill:var(--gris)}
-.col path.b.cur{fill:var(--pink)}
-.col .hit{fill:transparent;cursor:default;outline:none}
-.col .hit:hover,.col .hit:focus-visible{fill:var(--hit)}
 .stack{display:flex;gap:2px;height:36px;margin:6px 0 16px}
 .stack b{display:flex;align-items:center;justify-content:center;font:600 13px 'Schibsted Grotesk',sans-serif;border-radius:0;min-width:3px;overflow:visible;white-space:nowrap}
 .stack b:first-child{border-radius:4px 0 0 4px}
@@ -570,7 +561,6 @@ dialog:not([open]){display:none}
 
 /* resumen: gráficas */
 .lectura{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--ink-2);line-height:1.4}
-.col text.cur{fill:var(--pink);font-weight:700}
 .aps{display:grid;gap:16px}
 .ap{outline:none;border-radius:8px}
 .ap:focus-visible{box-shadow:0 0 0 3px var(--pink-soft)}

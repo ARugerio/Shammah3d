@@ -8,10 +8,7 @@
 
   // ---------- Panel ----------
   var NS='http://www.w3.org/2000/svg';
-  function sv(tag,attrs,txt){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(txt!==undefined)e.textContent=txt;return e}
   function money0(n){return(n<0?'-':'')+'$'+Math.abs(Math.round(n)).toLocaleString('es-MX')}
-  function compact(n){return n>=1000?(Math.round(n/100)/10).toString().replace(/\.0$/,'')+'K':String(n)}
-  function niceStep(max){var st=[50,100,200,250,500,1000,2000,2500,5000,10000,20000,50000,100000];for(var i=0;i<st.length;i++)if(max/st[i]<=4)return st[i];return 100000}
   function diaMes(iso){var d=new Date(iso+'T12:00:00');return d.toLocaleDateString('es-MX',{day:'numeric',month:'short'}).replace('.','')}
 
   var tip=$('tip');
@@ -41,47 +38,6 @@
     filas.forEach(function(f){var r=document.createElement('tr');f.forEach(function(v,i){r.appendChild(celda('td',i>0?'n':'',v))});tb.appendChild(r)});
     t.appendChild(tb);host.appendChild(t);
   }
-
-  function barPath(x,y,w,h,r){r=Math.min(r,w/2,h);return'M'+x+','+(y+h)+'V'+(y+r)+'Q'+x+','+y+' '+(x+r)+','+y+'H'+(x+w-r)+'Q'+(x+w)+','+y+' '+(x+w)+','+(y+r)+'V'+(y+h)+'Z'}
-
-  var semUlt=null,semAncho=0;
-  function lecturaSemanas(sem){
-    var act=sem.length?sem[sem.length-1].total:0,prev=sem.length>1?sem[sem.length-2].total:0;
-    if(!act&&!prev)return'Todavía no hay ventas en estas semanas.';
-    if(!prev)return'Esta semana llevas '+money0(act)+'.';
-    return'Esta semana llevas '+money0(act)+'; la semana pasada fueron '+money0(prev)+'.';
-  }
-  function dibujarSemanas(sem){
-    semUlt=sem;
-    var host=$('gSem');host.textContent='';
-    semAncho=host.clientWidth;
-    var W=Math.max(300,Math.round(semAncho||360)),H=Math.round(Math.max(190,Math.min(250,W*.46))),L=36,R=6,T=22,B=30,pw=W-L-R,ph=H-T-B;
-    host.appendChild(celda('p','lectura',lecturaSemanas(sem)));
-    var max=Math.max.apply(null,sem.map(function(x){return x.total}).concat([1])),step=niceStep(max),top=Math.ceil(max/step)*step;
-    var svg=sv('svg',{viewBox:'0 0 '+W+' '+H,role:'img','aria-label':'Ventas por semana, últimas '+sem.length+' semanas. '+lecturaSemanas(sem)});
-    for(var v=0;v<=top;v+=step){
-      var y=T+ph-ph*v/top;
-      svg.appendChild(sv('line',{x1:L,x2:W-R,y1:y,y2:y,'class':v===0?'z':'g','stroke-width':1}));
-      svg.appendChild(sv('text',{x:L-6,y:y+4,'text-anchor':'end'},compact(v)));
-    }
-    var n=sem.length,slot=pw/n,bw=Math.max(10,Math.min(26,slot*.58)),maxI=0,corto=slot<56;
-    sem.forEach(function(x,i){if(x.total>sem[maxI].total)maxI=i});
-    sem.forEach(function(x,i){
-      var cx=L+slot*i+slot/2,h=ph*x.total/top,actual=i===n-1;
-      if(x.total>0)svg.appendChild(sv('path',{d:barPath(cx-bw/2,T+ph-h,bw,Math.max(h,2),4),class:actual?'b cur':'b'}));
-      if(x.total>0&&(actual||i===maxI)){
-        var et=corto?'$'+compact(Math.round(x.total)):money0(x.total),mw=et.length*7.4/2,lx=Math.max(L+mw-4,Math.min(W-mw-2,cx));
-        svg.appendChild(sv('text',{x:lx,y:T+ph-h-6,'text-anchor':'middle',class:'v'},et));
-      }
-      if(!corto||(n-1-i)%2===0)svg.appendChild(sv('text',{x:cx,y:H-9,'text-anchor':'middle',class:actual?'cur':''},diaMes(x.inicio)));
-      svg.appendChild(sv('rect',{x:L+slot*i,y:T-6,width:slot,height:ph+B+6,class:'hit',tabindex:0,role:'img',
-        'aria-label':'Semana del '+diaMes(x.inicio)+(actual?' (en curso)':'')+': '+money(x.total)+', '+x.pedidos+(x.pedidos===1?' pedido':' pedidos'),
-        'data-tip':'Semana del '+diaMes(x.inicio)+(actual?' (en curso)':'')+'|'+money(x.total)+' · '+x.pedidos+(x.pedidos===1?' pedido':' pedidos')}));
-    });
-    host.appendChild(svg);
-    tabla($('tSem'),['Semana del','Vendido','Pedidos'],sem.map(function(x){return[diaMes(x.inicio),money(x.total),String(x.pedidos)]}));
-  }
-  if(window.ResizeObserver)new ResizeObserver(function(){var h=$('gSem');if(semUlt&&Math.abs(h.clientWidth-semAncho)>2)dibujarSemanas(semUlt)}).observe($('gSem'));
 
   function moneyS(n){return(n<0?'-':'')+money(Math.abs(n))}
   function moneyS0(n){return(n<0?'-':'')+money0(Math.abs(n))}
@@ -270,13 +226,7 @@
     dibujarCifras(d);dibujarFormas(d.arranque?null:d.formas);dibujarArranque(d.arranque);
     if(d.arranque)$('apSub').textContent=(d.arranque.prueba?'Diciembre. ':'')+'Lo cobrado de 3D y Láser desde el '+new Date(d.arranque.desde+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+'.';dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
     if(S.dz)S.dz.pintar(d.diezmo);
-    var de=$('kDelta');
-    if(d.mes.anterior>0){
-      var ch=Math.round((d.mes.vendido-d.mes.anterior)/d.mes.anterior*100);
-      de.className='sub delta '+(ch>0?'up':ch<0?'down':'eq');
-      de.textContent='Ventas de pedidos 3D: '+(ch>0?'▲ +':ch<0?'▼ ':'= ')+ch+'% frente al mes pasado';
-    }else{de.className='sub delta eq';de.textContent=d.mes.vendido>0?'Ventas de pedidos 3D: el mes pasado no hubo ventas':''}
-    dibujarSemanas(d.semanas);dibujarApartados(d.apartados,d.salidas);
+    dibujarApartados(d.apartados,d.salidas);
     $('pnBody').hidden=false;
   }
 
