@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('shammah_tema')==='oscuro')document.documentElement.dataset.tema='oscuro'}catch(e){}</script>
-<script src="app.js?v=20261233"></script>
-<link rel="stylesheet" href="estilos.css?v=20261233">
+<script src="app.js?v=20261234"></script>
+<link rel="stylesheet" href="estilos.css?v=20261234">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -219,6 +219,11 @@
         <label class="chk"><input type="checkbox" id="dEntregado" checked> Ya se entregó</label>
         <button type="button" class="btn-main" id="dGuardar">Registrar venta</button>
       </form>
+      <div id="dUltimas" hidden>
+        <h2>Últimas ventas</h2>
+        <p class="sub">Si capturaste algo mal, anúlalo y regístralo de nuevo.</p>
+        <ul class="sal-lista" id="dLista"></ul>
+      </div>
     </div>
   </section>
 
@@ -388,7 +393,7 @@
     </div>
   </section>
 
-  <p class="ver">V.3.0 · página 23-dic-d<span id="verServ"></span></p>
+  <p class="ver">V.3.0 · página 23-dic-f<span id="verServ"></span></p>
 </div>
 
 <div class="bar" id="bar">
@@ -1478,7 +1483,7 @@
     document.querySelectorAll('.nav button').forEach(function(b){b.setAttribute('aria-selected',b.dataset.v===v?'true':'false')});
     clearInterval(refresco);
     if(v==='tab'){cargarTablero(true);refresco=setInterval(function(){cargarTablero(false)},60000)}
-    if(v==='pan'||v==='sal'||v==='cob'){
+    if(v==='pan'||v==='sal'||v==='cob'||v==='dir'){
       var mod=window.SHAMMAH[v];
       if(mod)mod.cargar(v==='pan'?false:undefined);
       else if(paginaCargada)toast('No cargó esta pestaña. Recarga la página (si sigue igual, avísame).');
@@ -1504,7 +1509,7 @@
     var S=window.SHAMMAH,faltan=['cob','sal','pan','dir','dz'].filter(function(k){return !S[k]});
     if(faltan.length&&AUTH)toast('Algo no cargó bien. Recarga la página.');
     var actual=document.body.dataset.v;
-    if(S[actual]&&(actual==='cob'||actual==='sal'||actual==='pan'))ver(actual);
+    if(S[actual]&&(actual==='cob'||actual==='sal'||actual==='pan'||actual==='dir'))ver(actual);
   });
   st.lineas=[];
   load();buildChips();refreshHead();renderLineas();
@@ -1554,10 +1559,10 @@
 })();</script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261233"></script>
-<script src="salidas.js?v=20261233"></script>
-<script src="ventadirecta.js?v=20261233"></script>
-<script src="resumen.js?v=20261233"></script>
-<script src="diezmo.js?v=20261233"></script>
+<script src="cobranza.js?v=20261234"></script>
+<script src="salidas.js?v=20261234"></script>
+<script src="ventadirecta.js?v=20261234"></script>
+<script src="resumen.js?v=20261234"></script>
+<script src="diezmo.js?v=20261234"></script>
 </body>
 </html>

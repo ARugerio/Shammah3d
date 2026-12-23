@@ -32,7 +32,7 @@
       if(d&&d.exito){
         keepClave(clave);
         ['dCliente','dDesc','dMonto','dGramos'].forEach(function(id){$(id).value=''});
-        $('dPiezas').value=1;if(met)met.checked=false;
+        $('dPiezas').value=1;if(met)met.checked=false;$('dPagado').checked=true;$('dEntregado').checked=true;cargarVentas();
         toast('Venta '+d.folio+' registrada');cargarClientes();
       }else if(d&&d.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
       else if(d&&d.error==='bloqueado'){toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
@@ -46,6 +46,32 @@
       .then(function(){btn.disabled=false;btn.textContent='Registrar venta'});
   }
 
+  // Últimas ventas: solo aparece si el servidor ya sabe anularlas.
+  function cargarVentas(){
+    if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
+    var clave=getClave();if(!clave)return;
+    api({accion:'ventas',clave:clave}).then(function(d){
+      if(!S.auth()||!d||!d.exito)return;
+      var ul=$('dLista');ul.textContent='';
+      d.ventas.forEach(function(x){
+        var li=document.createElement('li');
+        li.appendChild(S.celda('span','c',x.cliente+' · '+x.detalle));
+        li.appendChild(S.celda('span','m',S.money(x.total)));
+        li.appendChild(S.celda('span','meta',[x.negocio==='Laser'?'Láser':x.negocio,x.metodo||'Sin pagar',S.fechaCorta(x.fecha),x.folio].filter(Boolean).join(' · ')));
+        li.appendChild(S.boton('Anular','danger',function(){
+          if(!confirm('¿Anular la venta '+x.folio+' de '+x.cliente+' por '+S.money(x.total)+'?\nSale de todas las cuentas.'))return;
+          api({accion:'anularVenta',clave:clave,folio:x.folio}).then(function(r){
+            if(r&&r.exito){toast('Venta anulada');cargarVentas()}
+            else if(r&&r.error==='clave'){dropClave();toast('Clave incorrecta. Inténtalo de nuevo.')}
+            else toast(r&&r.error==='con_cobro'?'Primero anula el pago en Cobranza.':'No se pudo anular');
+          }).catch(function(){toast('Sin conexión.')});
+        }));
+        ul.appendChild(li);
+      });
+      $('dUltimas').hidden=!d.ventas.length;
+    }).catch(function(){});
+  }
+
   $('dGuardar').addEventListener('click',guardarDirecta);
-  S.dir={};
+  S.dir={cargar:cargarVentas};
 })();
