@@ -233,7 +233,12 @@
     function lista(){
       var f=a.factura.filter(function(x){return x.mes===sel.value})[0],h=$('facLista');h.textContent='';
       if(!f||!f.items.length){h.appendChild(celda('p','empty','Sin transferencias en este mes.'));return}
-      tabla(h,['Fecha y cliente','Monto'],f.items.map(function(x){return[diaMes(fechaLocal(x.fecha))+' · '+x.cliente,money(x.monto)]}).concat([['Total',money(f.total)]]));
+      var res=document.createElement('div'),det=document.createElement('div');h.appendChild(res);h.appendChild(det);
+      if(f.isr!==undefined){
+        tabla(res,['Para tu declaración','Monto'],[['Transferido a ti',money(f.total)],['Base sin IVA',money(f.base)],['ISR a apartar ('+f.tasaIsr+'%)',money(f.isr)],['IVA incluido',money(f.iva)]]);
+        res.appendChild(celda('p','sub','Estimado sobre estas transferencias. Confírmalo con tu contador.'));
+      }
+      tabla(det,['Fecha y cliente','Monto'],f.items.map(function(x){return[diaMes(fechaLocal(x.fecha))+' · '+x.cliente,money(x.monto)]}).concat([['Total',money(f.total)]]));
     }
     sel.onchange=lista;lista();box.hidden=!a.factura.length;
 
