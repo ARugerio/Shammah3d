@@ -392,7 +392,7 @@
     </div>
   </section>
 
-  <p class="ver">V.2.000</p>
+  <p class="ver">V.3.0 · página 23-dic<span id="verServ"></span></p>
 </div>
 
 <div class="bar" id="bar">
@@ -1454,10 +1454,15 @@
     var P=window.SHAMMAH&&window.SHAMMAH.pan;
     if(P&&document.body.dataset.v!=='pan'){avisoHecho=true;P.cargar(false)}
   }
+  // La fecha del servidor llega como '2026-12-23' o '2026-12-23b'; se muestra '23-dic' o '23-dic-b'.
+  function pintarVersion(v){
+    var m=/^\d{4}-(\d\d)-(\d\d)([a-z]?)$/.exec(String(v||''));
+    $('verServ').textContent=m?' · servidor '+m[2]+'-'+'ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')[m[1]-1]+(m[3]?'-'+m[3]:''):'';
+  }
   function verificar(clave,silencioso){
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
     api({accion:'verificar',clave:clave},15000).then(function(d){
-      if(d&&d.exito){setAuth(true);keepClave(clave);cargarClientes();cargarAviso();if(!silencioso)toast('Listo, ya puedes ver todo')}
+      if(d&&d.exito){setAuth(true);keepClave(clave);pintarVersion(d.version);cargarClientes();cargarAviso();if(!silencioso)toast('Listo, ya puedes ver todo')}
       else if(d&&d.error==='clave'){dropClave();setAuth(false);if(!silencioso)toast('Clave incorrecta')}
       else if(d&&d.error==='bloqueado'){if(!silencioso)toast('Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.')}
       else if(!silencioso)toast('El servidor todavía no tiene el acceso. Pega el Codigo.gs nuevo y haz Deploy.');
