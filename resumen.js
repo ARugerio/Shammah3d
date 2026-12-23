@@ -89,14 +89,21 @@
             ['crecimiento','Crecimiento','var(--c-crec)','#fff'],['libre','Libre','var(--c-libre)','#fff']];
   function dibujarApartados(a,sal){
     var host=$('gAp');host.textContent='';sal=sal||{};
-    var tot=SEGS.reduce(function(s,g){return s+a[g[0]]},0);
-    if(tot<=0&&!SEGS.some(function(g){return sal[g[0]]>0})){host.appendChild(celda('p','empty','Todavía no hay ventas que repartir.'));tabla($('tAp'),['Apartado','Entró','Salió','Queda'],[]);return}
+    // Desde el arranque el servidor separa impuestos; lo pagado sin separar solo aparece si existe.
+    var segs=SEGS;
+    if(a.iva!==undefined){
+      segs=[SEGS[0],['iva','IVA','var(--c-imp)'],['isr','ISR','var(--c-recu)'],['redes','Redes','var(--gris)']]
+        .concat(sal.impuestosRedes>0?[['impuestosRedes','Impuestos y redes, sin separar','var(--ink-2)']]:[])
+        .concat(SEGS.slice(2));
+    }
+    var tot=segs.reduce(function(s,g){return s+(a[g[0]]||0)},0);
+    if(tot<=0&&!segs.some(function(g){return sal[g[0]]>0})){host.appendChild(celda('p','empty','Todavía no hay ventas que repartir.'));tabla($('tAp'),['Apartado','Entró','Salió','Queda'],[]);return}
     var filas=[],neg=[],quedaTot=0;
-    SEGS.forEach(function(g){var q=a[g[0]]-(sal[g[0]]||0);quedaTot+=q;if(q<0)neg.push(g[1])});
+    segs.forEach(function(g){var q=(a[g[0]]||0)-(sal[g[0]]||0);quedaTot+=q;if(q<0)neg.push(g[1])});
     host.appendChild(celda('p','lectura',neg.length?'Ojo: '+neg.join(', ')+(neg.length===1?' va':' van')+' en negativo.':'Te quedan '+money0(quedaTot)+' de '+money0(tot)+' que entraron.'));
     var cont=document.createElement('div');cont.className='aps';cont.setAttribute('role','group');cont.setAttribute('aria-label','Por apartado: cuánto entró, cuánto salió y cuánto queda');
-    SEGS.forEach(function(g){
-      var v=a[g[0]],s=sal[g[0]]||0,queda=v-s,pct=tot>0?Math.round(v/tot*100):0,mal=queda<0,esc=Math.max(0,s-v),base=Math.max(v,s);
+    segs.forEach(function(g){
+      var v=a[g[0]]||0,s=sal[g[0]]||0,queda=v-s,pct=tot>0?Math.round(v/tot*100):0,mal=queda<0,esc=Math.max(0,s-v),base=Math.max(v,s);
       var fila=document.createElement('div');fila.className='ap'+(mal?' mal':'');fila.style.setProperty('--c',g[2]);
       fila.tabIndex=0;fila.setAttribute('role','img');
       fila.setAttribute('data-tip',g[1]+'|Entró '+money(v)+' ('+pct+'% del total) · Salió '+money(s)+' · Queda '+moneyS(queda));
