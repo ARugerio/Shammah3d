@@ -213,7 +213,7 @@
     var box=$('facBox'),cro=$('gCro');
     if(!a){box.hidden=true;cro.hidden=true;return}
     var sec=$('pnForma'),host=$('gForma');host.textContent='';
-    $('hForma').textContent='Dónde cayó el dinero, este mes';
+    $('hForma').textContent=(a.prueba?'Diciembre · ':'')+'Dónde cayó el dinero, este mes';
     var t=document.createElement('table');
     function fila(nombre,monto,fuerte){
       var r=document.createElement('tr');r.appendChild(celda(fuerte?'th':'td','',nombre));r.appendChild(celda(fuerte?'th':'td','n',monto));t.appendChild(r);
@@ -256,7 +256,7 @@
   function renderPanel(d){
     if(d.rubros&&S.rubrosListos)S.rubrosListos();
     dibujarCifras(d);dibujarFormas(d.arranque?null:d.formas);dibujarArranque(d.arranque);
-    if(d.arranque)$('apSub').textContent='Lo cobrado de 3D y Láser desde el 1 de enero de 2027.';dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
+    if(d.arranque)$('apSub').textContent=(d.arranque.prueba?'Diciembre. ':'')+'Lo cobrado de 3D y Láser desde el '+new Date(d.arranque.desde+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+'.';dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
     if(S.dz)S.dz.pintar(d.diezmo);
     var de=$('kDelta');
     if(d.mes.anterior>0){
