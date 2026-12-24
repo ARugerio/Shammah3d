@@ -114,11 +114,16 @@
   }
   // Para el cliente solo va "N pz · Pieza": sin filamento, gramos ni tiempo (eso es interno).
   function sinInterno(l){
-    var m=String(l).match(/^(.*?) \((?:[^()]|\([^()]*\))*\) · (?:sin gramos ni tiempo|[\d.,]+ g · [^—]*)(?: — .*)?$/);
+    var m=String(l).match(/^(.*?) \((?:[^()]|\([^()]*\))*\) · (?:sin gramos ni tiempo|[\d.,]+ g · [^—]*|[\d.]+ placas? · [^—]*)(?: — .*)?$/);
     return m?m[1]:String(l);
   }
   function nombrePedido(it){
     return (it.lineas&&it.lineas.length>1?it.lineas:[it.detalle]).map(sinInterno).join(' + ');
+  }
+  // De que negocio es cada pedido. Las deudas sueltas no lo guardan, por eso no llevan etiqueta.
+  function etiqueta(it){
+    if(it.tipo!=='pedido')return'';
+    return it.negocio==='Laser'?'Láser':it.negocio==='Crochet'?'Crochet':'3D';
   }
   function textoCuenta(o,datosPago){
     var nombre=String(o.persona).trim().split(/\s+/)[0];
@@ -126,7 +131,8 @@
     o.items.forEach(function(it){
       if(!(it.saldo>0.005))return;
       var f=fechaCorta(it.fecha);
-      L.push('• '+(f?f+' · ':'')+nombrePedido(it)+' · '+money(it.saldo));
+      var neg=etiqueta(it);
+      L.push('• '+(f?f+' · ':'')+(neg?neg+' · ':'')+nombrePedido(it)+' · '+money(it.saldo));
     });
     L.push('','Total por pagar: '+money(o.debe));
     if(datosPago)L.push('','Datos para transferencia:',datosPago);
@@ -174,6 +180,7 @@
       var t=celda('span','');
       if(it.tipo==='pedido'){
         t.appendChild(celda('b','','Pedido '+it.folio));
+        t.appendChild(document.createTextNode(' · '+etiqueta(it)));
         var varias=it.lineas&&it.lineas.length>1;
         t.appendChild(document.createTextNode(' · '+(varias?it.lineas.length+' partidas':it.detalle)+' · total '+money(it.total)+' · '+fechaCorta(it.fecha)));
         if(varias){
