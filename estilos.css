@@ -629,3 +629,19 @@ html[data-tema="oscuro"] .side .nav button[aria-selected=true] small{opacity:.95
 .pn-rub table{width:100%;border-collapse:collapse;font-size:15px}
 .pn-rub td,.pn-rub th{text-align:left;padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
 .pn-rub td.n,.pn-rub th.n{text-align:right;font-variant-numeric:tabular-nums}
+/* Pantallas anchas: el formulario a la izquierda y lo registrado a la derecha, para no dejar media pantalla vacia. */
+@media screen and (min-width:1280px){
+  #vDir .dir,#vSal .dir{max-width:1140px;display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);grid-template-rows:repeat(6,auto) 1fr;column-gap:56px;align-items:start}
+  .dir>h1,.dir>.lede,.dir>form{grid-column:1}
+  .dir>form{grid-row:3/8}
+  .dir>h1~:not(.lede):not(form){grid-column:2}
+  .dir>#dUltimas,.dir>#pmBox{grid-row:3}
+  .dir>#pmBox~h2{grid-row:4}
+  #sMes{grid-row:5}
+  #sLista{grid-row:6}
+  .dir>h2,.dir>#dUltimas>h2{margin-top:28px}
+  #vCob:not([hidden]){display:grid;grid-template-columns:380px minmax(0,820px);grid-template-rows:repeat(7,auto) 1fr;column-gap:48px;align-items:start;align-content:start}
+  #vCob>*{grid-column:1;min-width:0}
+  #vCob>.tb-top{grid-column:1/-1}
+  #vCob>.cob-lista{grid-column:2;grid-row:2/9;margin-top:0}
+}
