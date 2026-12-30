@@ -226,6 +226,7 @@
     dibujarCifras(d);dibujarFormas(d.arranque?null:d.formas);dibujarArranque(d.arranque);
     if(d.arranque)$('apSub').textContent=(d.arranque.prueba?'Diciembre. ':'')+'Lo cobrado de 3D y Láser desde el '+new Date(d.arranque.desde+'T12:00:00').toLocaleDateString('es-MX',{day:'numeric',month:'long',year:'numeric'})+'.';dibujarRubros(d.rubros);dibujarDiezmo(d.diezmo);
     if(S.dz)S.dz.pintar(d.diezmo);
+    if(S.com)S.com.franja(d.vencen||[]);
     dibujarApartados(d.apartados,d.salidas);
     $('pnBody').hidden=false;
   }

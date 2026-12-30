@@ -11,8 +11,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>try{if(localStorage.getItem('shammah_tema')==='oscuro')document.documentElement.dataset.tema='oscuro'}catch(e){}</script>
-<script src="app.js?v=20261237"></script>
-<link rel="stylesheet" href="estilos.css?v=20261237">
+<script src="app.js?v=20261238"></script>
+<link rel="stylesheet" href="estilos.css?v=20261238">
 </head>
 <body data-v="cot" data-auth="0">
 <aside class="side">
@@ -28,6 +28,7 @@
   </nav>
 </aside>
 <div class="wrap">
+  <div class="dz-franja" id="licFranja" hidden><span id="licFranjaTxt"></span><button type="button" id="licFranjaBtn">Ver</button></div>
   <div class="dz-franja" id="dzFranja" hidden><span id="dzFranjaTxt"></span><button type="button" id="dzFranjaBtn">Ya lo aparté</button></div>
   <div class="top">
     <div class="brand">SHAMMAH <span>CREA 3D</span></div>
@@ -240,10 +241,22 @@
   </section>
 
   <section id="vSal" hidden>
-    <div class="dir">
-      <h1>Registra una salida</h1>
-      <p class="lede">Cuando saques dinero para pagar algo, apúntalo aquí y se descuenta de su apartado.</p>
-      <form class="dir-form" onsubmit="return false" autocomplete="off">
+    <div class="sal">
+      <h1>Salidas</h1>
+      <p class="lede">Lo que gastas y lo que se te va a cobrar.</p>
+      <div class="seg dos sal-vistas" role="radiogroup" aria-label="Qué ver en Salidas">
+        <input type="radio" name="sVista" id="sVista1" value="gastos" checked><label for="sVista1">Gastos</label>
+        <input type="radio" name="sVista" id="sVista2" value="com"><label for="sVista2" id="sVista2Txt">Compromisos</label>
+      </div>
+      <div id="sGastos" class="sal-gastos">
+        <div class="sal-saldos" id="sSaldos" hidden>
+          <h2>Lo que te queda</h2>
+          <div class="sal-cards" id="sCards"></div>
+          <p class="hint" id="sCroch"></p>
+        </div>
+        <div class="sal-form" id="sFormBox">
+          <button type="button" class="btn-main" id="sAbrir" aria-expanded="false" aria-controls="sForm">Registrar un gasto</button>
+      <form class="dir-form" id="sForm" onsubmit="return false" autocomplete="off">
         <label class="f">Qué se pagó
           <input type="text" id="sConcepto" placeholder="Filamento PLA negro, 1 kg">
         </label>
@@ -285,13 +298,58 @@
         </div>
         <button type="button" class="btn-main" id="sGuardar">Registrar salida</button>
       </form>
-      <div id="pmBox" hidden>
-        <h2>Pagos a meses</h2>
-        <div class="pm-wrap"><table class="pm-tabla" id="pmTabla"></table></div>
+        </div>
+        <div class="sal-mov">
+          <h2>Movimientos</h2>
+          <div class="sal-filtros" id="sFiltros" hidden>
+            <label>Mes <select id="sMesSel"></select></label>
+            <label>Negocio <select id="sNegSel"><option value="">Todos</option><option value="3D">3D</option><option value="Laser">Láser</option><option value="Crochet">Crochet</option><option value="General">General</option></select></label>
+          </div>
+          <p class="tb-msg" id="sMes"></p>
+          <ul class="sal-lista" id="sLista"></ul>
+        </div>
       </div>
-      <h2>Últimas salidas</h2>
-      <p class="tb-msg" id="sMes"></p>
-      <ul class="sal-lista" id="sLista"></ul>
+      <div id="sCom" class="sal-com" hidden>
+        <p class="tb-msg" id="cMsg" role="status"></p>
+        <p class="com-total" id="cTotal"></p>
+        <ul class="com-lista" id="cLista"></ul>
+        <div class="com-botones">
+          <button type="button" class="sm" id="cNuevaLic">+ Agregar licencia</button>
+          <button type="button" class="sm" id="cNuevoPlan">+ Agregar pago a meses</button>
+        </div>
+        <form class="dir-form com-form" id="fLic" onsubmit="return false" autocomplete="off" hidden>
+          <h2>Nueva licencia</h2>
+          <label class="f">Nombre<input type="text" id="lNombre" maxlength="80" placeholder="Programa o servicio"></label>
+          <label class="f">Cada cuánto se paga<select id="lPeriodo"><option>Anual</option><option>Mensual</option><option value="Única">Una sola vez</option></select></label>
+          <label class="f">Fecha en que se contrató<input type="date" id="lDesde"></label>
+          <label class="f" id="lVenceBox">Vence (déjalo vacío para calcularlo)<input type="date" id="lVence"></label>
+          <label class="chk"><input type="checkbox" id="lAuto"> Se renueva sola (se cobra sin preguntar)</label>
+          <label class="f">El gasto<select id="lPago"><option value="nuevo">Registrarlo ahora en Salidas</option><option value="ligar">Ya lo registré en Salidas</option><option value="ninguno">Se pagó aparte: no cuenta como gasto</option></select></label>
+          <label class="f" id="lLigarBox" hidden>Cuál salida es<select id="lSalida"></select></label>
+          <label class="f" id="lMontoBox">Costo, en pesos<input type="number" id="lMonto" inputmode="decimal" min="0" step="0.01"></label>
+          <div id="lGasto" class="com-gasto">
+            <label class="f">Cómo se pagó<select id="lMet"></select></label>
+            <label class="f">Para qué negocio<select id="lRub"></select></label>
+            <label class="f">De qué apartado sale<select id="lAp"></select></label>
+          </div>
+          <label class="f">Detalle (para qué es, con qué cuenta, sin contraseñas)<textarea id="lDetalle" maxlength="300" rows="3"></textarea></label>
+          <button type="button" class="btn-main" id="lGuardar">Guardar licencia</button>
+          <button type="button" class="link" id="lCerrar">Cerrar sin guardar</button>
+        </form>
+        <form class="dir-form com-form" id="fPlan" onsubmit="return false" autocomplete="off" hidden>
+          <h2>Nuevo pago a meses</h2>
+          <label class="f">Qué se compró<input type="text" id="mNombre" maxlength="80"></label>
+          <label class="f">Total, en pesos<input type="number" id="mTotal" inputmode="decimal" min="0" step="0.01"></label>
+          <label class="f">En cuántas cuotas<input type="number" id="mCuotas" inputmode="numeric" min="1" max="60"></label>
+          <label class="f">Cuotas que ya se pagaron<input type="number" id="mPrevias" inputmode="numeric" min="0" value="0"></label>
+          <label class="f">Fecha del próximo cobro<input type="date" id="mPrimer"></label>
+          <label class="f">Cómo se paga<select id="mMet"></select></label>
+          <label class="f">Para qué negocio<select id="mRub"></select></label>
+          <label class="f">De qué apartado sale<select id="mAp"></select></label>
+          <button type="button" class="btn-main" id="mGuardar">Guardar plan</button>
+          <button type="button" class="link" id="mCerrar">Cerrar sin guardar</button>
+        </form>
+      </div>
     </div>
   </section>
 
@@ -393,7 +451,7 @@
     </div>
   </section>
 
-  <p class="ver">V.3.0 · página 24-dic-b<span id="verServ"></span></p>
+  <p class="ver">V.3.0 · página 29-dic<span id="verServ"></span></p>
 </div>
 
 <div class="bar" id="bar">
@@ -904,7 +962,7 @@
 
   // Acciones que crean algo llevan un token: si se repite tras un error de conexion, el servidor no las duplica.
   // El token se conserva mientras la peticion sea identica y falle; al guardarse bien, la siguiente venta estrena uno nuevo.
-  var TOKEN_ACC={pedido:1,ventaDirecta:1,cobrar:1,cargo:1,salida:1,cuotaPagar:1},tokPend={};
+  var TOKEN_ACC={pedido:1,ventaDirecta:1,cobrar:1,cargo:1,salida:1,cuotaPagar:1,licenciaGuardar:1,licenciaRenovar:1,pmGuardar:1},tokPend={};
   function tokenPara(body){
     var c=Object.assign({},body);delete c.clave;delete c.token;
     var firma=JSON.stringify(c),t=tokPend[body.accion];
@@ -1506,7 +1564,7 @@
   window.addEventListener('load',function(){
     paginaCargada=true;
     if(avisoPendiente&&AUTH)cargarAviso();
-    var S=window.SHAMMAH,faltan=['cob','sal','pan','dir','dz'].filter(function(k){return !S[k]});
+    var S=window.SHAMMAH,faltan=['cob','sal','com','pan','dir','dz'].filter(function(k){return !S[k]});
     if(faltan.length&&AUTH)toast('Algo no cargó bien. Recarga la página.');
     var actual=document.body.dataset.v;
     if(S[actual]&&(actual==='cob'||actual==='sal'||actual==='pan'||actual==='dir'))ver(actual);
@@ -1559,10 +1617,11 @@
 })();</script>
 <script>if(window.innerWidth<1100){var cb=document.getElementById("coloresBox");if(cb)cb.open=false}</script>
 <dialog id="dzModal" aria-labelledby="dzTitulo"><h2 id="dzTitulo">Diezmo del mes</h2><p id="dzTxt"></p><div class="dz-btns"><button type="button" class="btn" id="dzOk">Ya lo aparté</button><button type="button" class="btn ghost" id="dzLuego" autofocus>Después</button></div></dialog>
-<script src="cobranza.js?v=20261237"></script>
-<script src="salidas.js?v=20261237"></script>
-<script src="ventadirecta.js?v=20261237"></script>
-<script src="resumen.js?v=20261237"></script>
-<script src="diezmo.js?v=20261237"></script>
+<script src="cobranza.js?v=20261238"></script>
+<script src="salidas.js?v=20261238"></script>
+<script src="compromisos.js?v=20261238"></script>
+<script src="ventadirecta.js?v=20261238"></script>
+<script src="resumen.js?v=20261238"></script>
+<script src="diezmo.js?v=20261238"></script>
 </body>
 </html>

@@ -54,75 +54,64 @@
       .then(function(){btn.disabled=false;btn.textContent='Registrar salida'});
   }
 
-  // ---------- Pagos a meses ----------
-  var pmOcupado=false;
-  function pmEstado(ocupado){pmOcupado=ocupado;document.querySelectorAll('#pmTabla button').forEach(function(b){b.disabled=ocupado})}
-  function pmError(d){
-    var e=d&&d.error;
-    if(e==='clave'){dropClave();setAuth(false);return}
-    toast(e==='terminado'?'Este plan ya está pagado':e==='sin_plan'?'No se encontró ese plan':e==='sin_cuotas'?'No hay cuotas del taller que deshacer':
-      e==='sin_hoja'?'Falta la hoja de pagos a meses':e==='en_proceso'?'Se está guardando. Espera unos segundos y revisa antes de repetir.':
-      e==='bloqueado'?'Demasiados intentos fallidos. Revisa la clave e inténtalo de nuevo.':'No se pudo guardar. Inténtalo de nuevo.');
+  // ---------- Saldos y movimientos ----------
+  var verMes='',datos=null;
+  var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  function mesTxt(m){var p=String(m).split('-'),n=Number(p[1]);return n>=1&&n<=12?MESES[n-1]+' '+p[0]:String(m)}
+  function pesos(n){return(n<0?'−':'')+money(Math.abs(n))}
+  function dibujarSaldos(sal){
+    var box=$('sSaldos');box.hidden=!sal;if(!sal)return;
+    var c=$('sCards');c.textContent='';
+    sal.lista.forEach(function(a){
+      var d=celda('div','sal-card'+(a.queda<0?' mal':''));
+      d.appendChild(celda('span','n',a.nombre));
+      d.appendChild(celda('b','',pesos(a.queda)));
+      d.appendChild(celda('span','s',a.queda<0?'Te pasaste':a.mes>0?'Este mes: '+money(a.mes):'Sin gastos este mes'));
+      c.appendChild(d);
+    });
+    var cr=sal.crochet||{entro:0,salio:0};
+    $('sCroch').textContent=cr.entro||cr.salio?'Crochet va aparte: entró '+money(cr.entro)+' y salió '+money(cr.salio)+'.':'';
   }
-  function pmAccion(body,msg){
-    if(pmOcupado)return;
-    var clave=getClave();if(!clave)return;
-    pmEstado(true);
-    api(Object.assign({clave:clave},body)).then(function(d){
-      if(!S.auth())return;
-      if(d&&d.exito){keepClave(clave);toast(msg(d));cargarSalidas()}
-      else pmError(d);
-    }).catch(function(){toast('No se pudo guardar. Revisa tu conexión.')})
-      .then(function(){pmEstado(false)});
+  function fila(x){
+    var li=document.createElement('li');
+    li.appendChild(celda('span','c',x.concepto));
+    li.appendChild(celda('span','m',money(x.monto)));
+    li.appendChild(celda('span','meta',[S.formas&&x.rubro==='Crochet'&&x.apartado!=='De ahorros'?'':x.apartado,x.rubro&&(NOMBRE_RUBRO[x.rubro]||x.rubro),x.metodo,fechaCorta(x.fecha),
+      x.aparte?'no suma al total':''].filter(Boolean).join(' · ')+' · '+x.folio));
+    li.appendChild(boton('Anular','danger',function(){
+      if(!confirm('¿Anular la salida '+x.folio+' ('+x.concepto+' por '+money(x.monto)+')?\nSe regresa el dinero a su apartado.'))return;
+      var clave=getClave();if(!clave)return;
+      api({accion:'anularSalida',clave:clave,folio:x.folio}).then(function(r){
+        if(r&&r.exito){toast('Salida anulada');cargarSalidas()}else toast('No se pudo anular');
+      }).catch(function(){toast('Sin conexión.')});
+    }));
+    return li;
   }
-  function cargarPagos(){
-    var box=$('pmBox'),clave=getClave();if(!clave)return;
-    api({accion:'pagosMeses',clave:clave}).then(function(d){
-      if(!S.auth())return;
-      if(!(d&&d.exito&&Array.isArray(d.planes))){
-        box.hidden=true;
-        if(d&&d.error==='clave'){dropClave();setAuth(false)}
-        return;
-      }
-      var t=$('pmTabla');t.textContent='';
-      if(!d.planes.length){box.hidden=true;return}
-      var h=document.createElement('tr');
-      ['Compra','Total','Cuota','Pagadas','Saldo','Interés'].forEach(function(x,i){h.appendChild(celda('th',i?'n':'',x))});
-      t.appendChild(h);
-      d.planes.forEach(function(p){
-        var fin=p.estado==='Terminado'||!(p.siguiente>0),r=document.createElement('tr');
-        r.appendChild(celda('td','',p.nombre));
-        r.appendChild(celda('td','n',money(p.total)));
-        r.appendChild(celda('td','n',fin?'—':money(p.cuota)));
-        r.appendChild(celda('td','n',p.pagadas+' de '+p.cuotas));
-        r.appendChild(celda('td','n',money(p.saldo)));
-        r.appendChild(celda('td','n','0%'));
-        t.appendChild(r);
-        var a=document.createElement('tr');a.className='acc';
-        var c=document.createElement('td');c.colSpan=6;
-        if(p.ilegible){c.appendChild(celda('span','pm-aviso','Revisa este plan en la hoja'))}
-        else{
-          if(fin)c.appendChild(celda('span','pm-ok','Pagado'));
-          else c.appendChild(boton('Registrar cuota de este mes','',function(){
-            if(!confirm('Registrar la cuota '+p.siguiente+' de '+p.cuotas+' por '+money(p.cuota)+'?'))return;
-            pmAccion({accion:'cuotaPagar',folio:p.folio,cuota:p.siguiente},function(x){return 'Cuota registrada: '+(x.concepto||x.cuota)});
-          }));
-          c.appendChild(boton('Deshacer última cuota','danger',function(){
-            if(!confirm('¿Deshacer la última cuota de '+p.nombre+'?\nLa salida se anula y se regresa el dinero a su apartado.'))return;
-            pmAccion({accion:'cuotaDeshacer',folio:p.folio},function(){return 'Cuota deshecha'});
-          }));
-        }
-        a.appendChild(c);t.appendChild(a);
-      });
-      pmEstado(pmOcupado);
-      box.hidden=false;
-    }).catch(function(){});
+  function dibujarLista(){
+    var d=datos;if(!d)return;
+    var nuevo=Array.isArray(d.lista),neg=$('sNegSel').value;
+    $('sFiltros').hidden=!nuevo;
+    var lista=nuevo?d.lista.filter(function(x){return!neg||x.rubro===neg}):d.salidas;
+    if(nuevo){
+      var total=lista.reduce(function(a,x){return a+(x.aparte?0:x.monto)},0);
+      $('sMes').textContent=total>0?'En '+mesTxt(d.ver)+' gastaste '+money(total)+'.':'En '+mesTxt(d.ver)+' no hay gastos'+(neg?' de ese negocio':'')+'.';
+    }else $('sMes').textContent=d.mes>0?'Este mes han salido '+money(d.mes)+'.':'Este mes no ha salido dinero.';
+    var ul=$('sLista');ul.textContent='';
+    lista.forEach(function(x){ul.appendChild(fila(x))});
+  }
+  function dibujarMeses(d){
+    var sel=$('sMesSel');sel.textContent='';
+    var meses=(d.meses||[]).slice();
+    if(!meses.some(function(m){return m.mes===d.ver}))meses.unshift({mes:d.ver,total:0});
+    meses.sort(function(a,b){return a.mes<b.mes?1:-1});
+    meses.forEach(function(m){var o=celda('option','',mesTxt(m.mes)+' · '+money(m.total));o.value=m.mes;o.selected=m.mes===d.ver;sel.appendChild(o)});
   }
 
   function cargarSalidas(){
     if(typeof WEB_APP_URL==='undefined'||!WEB_APP_URL)return;
     var clave=getClave();if(!clave)return;
-    api({accion:'salidas',clave:clave}).then(function(d){
+    var pide={accion:'salidas',clave:clave};if(verMes)pide.ver=verMes;
+    api(pide).then(function(d){
       if(!S.auth())return;
       if(d&&d.exito){
         keepClave(clave);
@@ -130,31 +119,30 @@
         if(d.metodos&&S.rubrosListos)S.rubrosListos('metodos');
         if(d.apartados){separados=d.apartados.indexOf('IVA')>=0;ajustarRubro()}
         if(d.apartados&&d.apartados.indexOf('De ahorros')>=0){$('sAp5').hidden=false;$('sAp5').nextElementSibling.hidden=false}
-        cargarPagos();
-        $('sMes').textContent=d.mes>0?'Este mes han salido '+money(d.mes)+'.':'Este mes no ha salido dinero.';
-        var ul=$('sLista');ul.textContent='';
-        if(!d.salidas.length){var e=celda('li','empty','Todavía no hay salidas registradas.');e.style.borderBottom='0';ul.appendChild(e);return}
-        d.salidas.forEach(function(x){
-          var li=document.createElement('li');
-          li.appendChild(celda('span','c',x.concepto));
-          li.appendChild(celda('span','m',money(x.monto)));
-          li.appendChild(celda('span','meta',[S.formas&&x.rubro==='Crochet'&&x.apartado!=='De ahorros'?'':x.apartado,x.rubro&&(NOMBRE_RUBRO[x.rubro]||x.rubro),x.metodo,fechaCorta(x.fecha)].filter(Boolean).join(' · ')+' · '+x.folio));
-          li.appendChild(boton('Anular','danger',function(){
-            if(!confirm('¿Anular la salida '+x.folio+' ('+x.concepto+' por '+money(x.monto)+')?\nSe regresa el dinero a su apartado.'))return;
-            api({accion:'anularSalida',clave:clave,folio:x.folio}).then(function(r){
-              if(r&&r.exito){toast('Salida anulada');cargarSalidas()}else toast('No se pudo anular');
-            }).catch(function(){toast('Sin conexión.')});
-          }));
-          ul.appendChild(li);
-        });
+        datos=d;
+        dibujarSaldos(d.saldos);
+        if(d.ver)dibujarMeses(d);
+        dibujarLista();
+        if(S.com)S.com.cargar(d);
       }else if(d&&d.error==='clave'){dropClave();setAuth(false)}
       else if(d&&d.error==='Acción no reconocida'){$('sMes').textContent='El servidor todavía no tiene las salidas. Pega el Codigo.gs nuevo y haz Deploy.'}
       else{$('sMes').textContent='No se pudieron cargar las salidas.'}
     }).catch(function(){$('sMes').textContent='No se pudo cargar. Revisa tu conexión.'});
   }
 
+  function vista(v){
+    $('sGastos').hidden=v!=='gastos';$('sCom').hidden=v!=='com';
+    $(v==='com'?'sVista2':'sVista1').checked=true;
+  }
   $('sGuardar').addEventListener('click',guardarSalida);
   document.querySelectorAll('input[name=sAp],input[name=sRub]').forEach(function(r){r.addEventListener('change',ajustarRubro)});
+  document.querySelectorAll('input[name=sVista]').forEach(function(r){r.addEventListener('change',function(){vista(this.value)})});
+  $('sAbrir').addEventListener('click',function(){
+    var on=$('sFormBox').classList.toggle('abierto');this.setAttribute('aria-expanded',on?'true':'false');
+    this.textContent=on?'Cerrar el registro':'Registrar un gasto';
+  });
+  $('sMesSel').addEventListener('change',function(){verMes=this.value;cargarSalidas()});
+  $('sNegSel').addEventListener('change',dibujarLista);
 
-  S.sal={cargar:cargarSalidas};
+  S.sal={cargar:cargarSalidas,vista:vista};
 })();
