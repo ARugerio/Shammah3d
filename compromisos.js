@@ -104,7 +104,8 @@
     }
     function renovar(c){
       var monto=entrada('number',l.costo||'');monto.step='0.01';monto.min='0';
-      var f=entrada('date',hoy);f.max=hoy;
+      // Si ya se cobró solo, el pago se propone con la fecha en que vencía, para que caiga en su mes.
+      var f=entrada('date',l.auto&&l.vence&&l.vence<hoy?l.vence:hoy);f.max=hoy;
       var pago=document.createElement('select');
       [['nuevo','Registrarlo en Salidas'],['ninguno','Se pagó aparte: no cuenta como gasto']].forEach(function(o){var x=celda('option','',o[1]);x.value=o[0];pago.appendChild(x)});
       var ap=document.createElement('select');llenar(ap,apartadosUsables(),l.apartado);
@@ -206,18 +207,91 @@
       metodo:$('mMet').value,rubro:$('mRub').value,apartado:$('mAp').value},'Plan guardado',function(){$('fPlan').reset();abrirForm('')});
   });
 
-  // ---------- aviso en todas las pestañas ----------
-  function franja(vencen){
-    var box=$('licFranja');
-    if(!vencen||!vencen.length||!S.auth()){box.hidden=true;return}
-    var v=vencen[0];
-    $('licFranjaTxt').textContent=vencen.length===1?v.nombre+' '+cuando(v.dias)+(v.auto?' y se cobra sola':''):vencen.length+' licencias por vencer: '+v.nombre+' '+cuando(v.dias);
-    box.hidden=false;
+  // ---------- avisos en todas las pestañas, por etapas ----------
+  // Por vencer: franja y número en Salidas. Cobro automático a 7 días o menos: además botón flotante y ventana.
+  var SVG_CAMPANA='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg>';
+  var lista=[],esperando=false;
+
+  var flota=celda('button','lic-flota','');flota.type='button';flota.hidden=true;
+  flota.innerHTML=SVG_CAMPANA;var flotaTxt=celda('span','','');flota.appendChild(flotaTxt);document.body.appendChild(flota);
+
+  var modal=document.createElement('dialog');modal.id='licModal';modal.setAttribute('aria-labelledby','licTitulo');
+  var mEtiqueta=celda('p','lic-etiqueta','Cobro automático'),mTitulo=celda('h2','',''),mTxt=celda('p','',''),
+      mNota=celda('p','lic-nota','Si no lo quieren, cancélenlo con el proveedor antes de la fecha. Esta página no detiene el cobro.'),
+      mBotones=celda('div','dz-btns',''),mVer=celda('button','btn','Ver qué hacer'),mDejar=celda('button','btn ghost','Ya sé, lo dejo');
+  mTitulo.id='licTitulo';mVer.type=mDejar.type='button';mVer.autofocus=true;
+  mBotones.appendChild(mVer);mBotones.appendChild(mDejar);
+  [mEtiqueta,mTitulo,mTxt,mNota,mBotones].forEach(function(e){modal.appendChild(e)});
+  document.body.appendChild(modal);
+
+  var globo=celda('span','lic-globo','');globo.hidden=true;
+  var tabSal=document.querySelector('.nav button[data-v=sal]');if(tabSal)tabSal.appendChild(globo);
+
+  function guardado(k){try{return localStorage.getItem(k)}catch(e){return null}}
+  function guardar(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  function diaLocal(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+  function callados(){try{var a=JSON.parse(guardado('shammah_lic_ok'));return Array.isArray(a)?a:[]}catch(e){return[]}}
+  function llave(v){return v.folio+'|'+v.vence}
+  function enDias(n){return n+(n===1?' día':' días')}
+  function corto(v){
+    if(v.auto)return v.dias<0?'Ya se cobró: regístralo':v.dias===0?'Se cobra hoy':'Cobro en '+enDias(v.dias);
+    return v.dias<0?'Ya venció':v.dias===0?'Vence hoy':'Vence en '+enDias(v.dias);
   }
-  $('licFranjaBtn').addEventListener('click',function(){
+  // Solo estos ameritan botón y ventana: se cobran solos y están a una semana o ya pasaron.
+  function fuertes(){return lista.filter(function(v){return v.auto&&v.dias<=7})}
+
+  function irACompromisos(){
     var b=document.querySelector('.nav button[data-v=sal]');if(b)b.click();
-    S.sal.vista('com');
+    S.sal.vista('com');window.scrollTo(0,0);
+  }
+  function ventana(){
+    var dz=$('dzModal');
+    var ocultos=callados(),quedan=fuertes().filter(function(v){return v.dias>=0&&ocultos.indexOf(llave(v))<0});
+    if(!S.auth()||!quedan.length||modal.open||typeof modal.showModal!=='function'||guardado('shammah_lic_dia')===diaLocal())return;
+    // Si la ventana del diezmo está abierta, se espera a que la cierren: nunca dos encimadas.
+    if(dz&&dz.open){
+      if(!esperando){esperando=true;dz.addEventListener('close',function(){esperando=false;ventana()},{once:true})}
+      return;
+    }
+    var v=quedan[0];
+    mTitulo.textContent=v.dias===0?'Se cobra solo hoy':'Se cobra solo en '+enDias(v.dias);
+    mTxt.textContent=v.nombre+(v.monto?' · '+money(v.monto):'')+(quedan.length>1?'. Hay '+(quedan.length-1)+' más en Compromisos.':'');
+    modal.dataset.llaves=JSON.stringify(quedan.map(llave));
+    guardar('shammah_lic_dia',diaLocal());
+    modal.showModal();
+  }
+
+  // Recibe lo del panel (monto) o las licencias completas (costo) y pinta franja, número y botón.
+  function avisos(vencen,conVentana){
+    lista=S.auth()&&vencen?vencen.map(function(v){return{folio:v.folio,nombre:v.nombre,vence:v.vence,dias:v.dias,auto:!!v.auto,monto:v.monto!==undefined?v.monto:v.costo}})
+      .sort(function(a,b){return a.dias-b.dias}):[];
+    var box=$('licFranja'),urgentes=fuertes(),n=lista.length;
+    box.hidden=!n;
+    if(n){
+      var v=lista.filter(function(x){return x.auto})[0]||lista[0];
+      box.classList.toggle('lic-roja',v.auto);
+      $('licFranjaTxt').textContent=(v.auto?'Cobro automático. ':'')+v.nombre+': '+corto(v).replace(/^./,function(c){return c.toLowerCase()})+(v.monto?' · '+money(v.monto):'')+(n>1?' (y '+(n-1)+' más)':'');
+    }
+    globo.hidden=!n;globo.textContent=n||'';
+    if(tabSal)tabSal.title=n?n+' por vencer':'';
+    flota.hidden=!urgentes.length;
+    document.body.classList.toggle('hay-cobro',!!urgentes.length);
+    if(urgentes.length)flotaTxt.textContent=corto(urgentes[0])+(urgentes.length>1?' (+'+(urgentes.length-1)+')':'');
+    if(!urgentes.length&&modal.open)modal.close();
+    if(conVentana)ventana();
+  }
+  function franja(vencen){avisos(vencen,true)}
+
+  $('licFranjaBtn').addEventListener('click',irACompromisos);
+  flota.addEventListener('click',irACompromisos);
+  mVer.addEventListener('click',function(){modal.close();irACompromisos()});
+  mDejar.addEventListener('click',function(){
+    var nuevas=[];try{nuevas=JSON.parse(modal.dataset.llaves)||[]}catch(e){}
+    guardar('shammah_lic_ok',JSON.stringify(callados().concat(nuevas).slice(-50)));
+    modal.close();
   });
+  // Al salir (o si la clave deja de servir) se quitan todos.
+  new MutationObserver(function(){if(document.body.dataset.auth!=='1')avisos([])}).observe(document.body,{attributes:true,attributeFilter:['data-auth']});
 
   // Lo llama salidas.js cada vez que carga: trae las opciones de gasto y de ahí se piden licencias y planes.
   function cargar(dSal){
@@ -236,7 +310,7 @@
       $('cMsg').textContent='';
       lics=l.licencias;candidatas=l.candidatas||[];hoy=l.hoy;
       dibujar();
-      franja(lics.filter(function(x){return x.avisa}).sort(function(a,b){return a.dias-b.dias}));
+      avisos(lics.filter(function(x){return x.avisa}),false);
     }).catch(function(){$('cMsg').textContent='No se pudo cargar. Revisa tu conexión.'});
   }
 

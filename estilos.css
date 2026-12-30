@@ -160,7 +160,7 @@ textarea#detalles::placeholder{color:var(--ph);font-weight:400}
   @page{size:letter;margin:0}
   html{zoom:1!important}
   html,body{background:#fff!important}
-  .wrap,.bar,.toast{display:none!important}
+  .wrap,.bar,.toast,.lic-flota,#licModal{display:none!important}
   #hoja{display:flex!important}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
@@ -517,12 +517,12 @@ h1{font-size:clamp(34px,4.6vw,50px)}
 body:not([data-auth="1"]) .dz-franja{display:none!important}
 .dz-linea{display:flex;justify-content:space-between;align-items:center;gap:12px;max-width:900px;margin:0 0 8px;padding:10px 14px;background:var(--pink-pista);border-radius:var(--radius);font-weight:600;color:var(--ink)}
 .dz-linea b{white-space:nowrap}
-#dzModal{border:0;border-radius:14px;padding:22px;width:min(92vw,420px);max-width:92vw;background:var(--dlg);color:var(--ink);box-shadow:0 12px 48px rgba(23,19,31,.35)}
-#dzModal::backdrop{background:var(--scrim)}
-#dzModal h2{font:700 20px/1.2 'Schibsted Grotesk',sans-serif;margin:0 0 8px}
+#dzModal,#licModal{border:0;border-radius:14px;padding:22px;width:min(92vw,420px);max-width:92vw;background:var(--dlg);color:var(--ink);box-shadow:0 12px 48px rgba(23,19,31,.35)}
+#dzModal::backdrop,#licModal::backdrop{background:var(--scrim)}
+#dzModal h2,#licModal h2{font:700 20px/1.2 'Schibsted Grotesk',sans-serif;margin:0 0 8px}
 .dz-btns{display:grid;gap:0}
-#dzModal .btn.ghost{border-color:var(--line);color:var(--ink)}
-#dzModal .btn.ghost:hover:not(:disabled){background:var(--hit2)}
+#dzModal .btn.ghost,#licModal .btn.ghost{border-color:var(--line);color:var(--ink)}
+#dzModal .btn.ghost:hover:not(:disabled),#licModal .btn.ghost:hover:not(:disabled){background:var(--hit2)}
 dialog:not([open]){display:none}
 
 .pm-wrap{overflow-x:auto}
@@ -685,4 +685,32 @@ html[data-tema="oscuro"] .side .nav button[aria-selected=true] small{opacity:.95
   #sAbrir{display:none}
   .sal-form .dir-form{display:grid}
   .sal-com{max-width:720px}
+}
+/* Cobros automáticos: rojo propio, distinto del rosa de la marca, para que no se pierda */
+.dz-franja.lic-roja{background:#B3261E;color:#fff}
+.dz-franja.lic-roja button{background:#fff;color:#8C1D18}
+.dz-franja[hidden]{display:none}
+.lic-flota{position:fixed;right:16px;bottom:24px;z-index:8;display:flex;align-items:center;gap:10px;min-height:56px;max-width:calc(100vw - 32px);padding:12px 22px;border:3px solid #fff;border-radius:999px;background:#B3261E;color:#fff;font:700 17px/1.2 'Schibsted Grotesk',sans-serif;text-align:left;cursor:pointer;box-shadow:0 8px 24px rgba(23,19,31,.4);animation:lic-pulso 1.6s ease-out 6}
+.lic-flota svg{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lic-flota[hidden],body:not([data-auth="1"]) .lic-flota{display:none!important}
+@keyframes lic-pulso{0%{box-shadow:0 0 0 0 rgba(179,38,30,.7)}100%{box-shadow:0 0 0 18px rgba(179,38,30,0)}}
+@media(prefers-reduced-motion:reduce){.lic-flota{animation:none}}
+.side .nav button{position:relative}
+.lic-globo{position:absolute;top:2px;left:calc(50% + 4px);min-width:20px;height:20px;padding:0 5px;border:2px solid #fff;border-radius:999px;background:#B3261E;color:#fff;font:700 12px/16px 'Schibsted Grotesk',sans-serif;text-align:center}
+.lic-globo[hidden]{display:none}
+#licModal{border-top:8px solid #B3261E}
+#licModal h2{font-size:24px}
+#licModal .lic-etiqueta{margin:0 0 4px;font-size:13px;font-weight:700;color:var(--muted)}
+#licModal .lic-nota{margin:12px 0 0;font-size:14px;color:var(--muted)}
+#licModal .btn{background:#B3261E;color:#fff;margin-top:18px}
+#licModal .btn.ghost{background:transparent;margin-top:10px}
+@media(max-width:1099px){
+  .lic-flota{bottom:calc(80px + env(safe-area-inset-bottom))}
+  body[data-v="cot"] .lic-flota{bottom:calc(148px + env(safe-area-inset-bottom))}
+  body.hay-cobro[data-auth="1"] .wrap{padding-bottom:240px}
+}
+@media(min-width:1100px){
+  .lic-globo{position:static;margin-left:auto}
+  /* En pantalla ancha va al pie del menú lateral: ahí no tapa ningún botón */
+  .lic-flota{left:16px;right:auto;width:216px;justify-content:center;padding:12px}
 }
